@@ -82,6 +82,8 @@ object Ipc {
         b.putIntArray("smartLevels", j.phases.map { it.setting.smartLevel ?: -1 }.toIntArray())
         // Smart : température exacte d'un programme (sous-vide, mijoter, fermenter), -1 sinon.
         b.putIntArray("programCelsius", j.phases.map { it.setting.programCelsius ?: -1 }.toIntArray())
+        // K3502: heating intensity set by hand, -1 when left to the board.
+        b.putIntArray("heatIntensity", j.phases.map { it.setting.heatIntensity ?: -1 }.toIntArray())
         // Smart, programmes à étapes : minuterie de chaque phase (-1 durée totale, -2 temps restant,
         // sinon valeur fixe en secondes) et fin sur « température atteinte ».
         b.putIntArray("timers", j.phases.map { timerCode(it.timer) }.toIntArray())
@@ -107,8 +109,9 @@ object Ipc {
         val untilTemp = b.getBooleanArray("untilTemp") ?: BooleanArray(n)
         val untilC = b.getIntArray("untilC") ?: IntArray(n) { -1 }
         val preheat = b.getBooleanArray("preheat") ?: BooleanArray(n)
+        val intensity = b.getIntArray("heatIntensity") ?: IntArray(n) { -1 }
         if (programs.size != n || smartLevels.size != n || programCelsius.size != n || timers.size != n || untilTemp.size != n ||
-            untilC.size != n || preheat.size != n) return null
+            untilC.size != n || preheat.size != n || intensity.size != n) return null
         val phases = (0 until n).map { i ->
             val op = Operation.values().firstOrNull { it.wire == ops[i] } ?: return null
             val dir = if (dirs[i] == 0) Direction.COUNTER_CLOCKWISE else Direction.CLOCKWISE
@@ -122,7 +125,8 @@ object Ipc {
                 else -> return null
             }
             val celsius = if (programCelsius[i] < 0) null else programCelsius[i]
-            Phase(Setting(op, speeds[i], temps[i], dir, program = program, smartLevel = smartLevel, programCelsius = celsius),
+            Phase(Setting(op, speeds[i], temps[i], dir, program = program, smartLevel = smartLevel, programCelsius = celsius,
+                heatIntensity = if (intensity[i] < 0) null else intensity[i]),
                 durations[i], timer, untilTemp[i], if (untilC[i] < 0) null else untilC[i], preheat[i])
         }
         return JobSpec(

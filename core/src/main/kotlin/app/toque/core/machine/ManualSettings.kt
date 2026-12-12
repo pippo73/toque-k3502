@@ -25,6 +25,8 @@ data class ManualLimits(
     val heatNoStir: Boolean = true,
     /** Pas de la durée à chaque cran de la molette ou appui sur +/− (réglage « Pas de la durée »). */
     val durationSteps: DurationSteps = DurationSteps.TOQUE,
+    /** Heating intensity suggested for a temperature in °C (K3502); null: the robot has no intensity setting. */
+    val heatIntensityFor: ((Int) -> Int)? = null,
 ) {
     fun maxSpeed(accessory: Accessory): Int = if (accessory == Accessory.WHISK) whiskMaxSpeed else accessory.maxSpeed
 
@@ -76,6 +78,8 @@ data class ManualSettings(
     val limits: ManualLimits = ManualLimits(),
     /** Smart, 40 °C : niveau de sa table ; [tempLevel] est alors celui de Toque juste en dessous (37 °C). Null sinon. */
     val smartLevel: Int? = null,
+    /** K3502: heating intensity 1..10, only with heating; null otherwise or on robots without it. */
+    val heatIntensity: Int? = null,
 ) {
     /** Le réglage obtenu et les messages à montrer (corrections automatiques), dans l'ordre. */
     data class Edit(val settings: ManualSettings, val messages: List<String> = emptyList())
@@ -83,7 +87,12 @@ data class ManualSettings(
     val tempC: Int get() = smartLevel?.let { Smart.celsiusForLevel(it) } ?: if (tempLevel == 0) 0 else Mcc.celsiusForLevel(tempLevel)
 
     /** Le même réglage à [c] °C (0 : sans chauffe) : niveau de Toque, et celui du Smart pour 40 °C. */
-    fun withCelsius(c: Int): ManualSettings = copy(tempLevel = if (c > 0) Mcc.levelAtMost(c) else 0, smartLevel = smartLevelFor(c))
+    fun withCelsius(c: Int): ManualSettings =
+        copy(tempLevel = if (c > 0) Mcc.levelAtMost(c) else 0, smartLevel = smartLevelFor(c)).withSuggestedIntensity()
+
+    /** Like the stock app: a new temperature brings back the intensity it suggests (none without heating). */
+    fun withSuggestedIntensity(): ManualSettings =
+        copy(heatIntensity = limits.heatIntensityFor?.let { f -> if (tempLevel > 0) f(tempC) else null })
 
     /** Durée maximale (s) à cette vitesse. */
     val maxSeconds: Int get() = if (speed > limits.highSpeedAbove) limits.maxSecondsHighSpeed else limits.maxSeconds
@@ -99,7 +108,14 @@ data class ManualSettings(
         var tempLevel = tempLevel
         var smartLevel = smartLevel
         var speed = speed
+        var intensity = heatIntensity
         when (card) {
+            CARD_INTENSITY -> {
+                if (limits.heatIntensityFor != null) {
+                    if (tempLevel == 0) msg += tr("Intensité : seulement avec une température")
+                    else intensity = ((intensity ?: limits.heatIntensityFor.invoke(tempC)) + dir).coerceIn(MIN_INTENSITY, MAX_INTENSITY)
+                }
+            }
             CARD_TIME -> seconds = nextSeconds(seconds, dir)
             CARD_TEMP -> {
                 // Crans des températures du robot (0 = sans chauffe).
@@ -141,8 +157,9 @@ data class ManualSettings(
                 } else speed = next
             }
         }
-        var out = copy(seconds = seconds, tempLevel = tempLevel, smartLevel = smartLevel, speed = speed)
+        var out = copy(seconds = seconds, tempLevel = tempLevel, smartLevel = smartLevel, speed = speed, heatIntensity = intensity)
         if (card != CARD_TIME) out = out.capNoStirTemperature(msg)
+        if (card == CARD_TEMP && (out.tempLevel != this.tempLevel || out.smartLevel != this.smartLevel)) out = out.withSuggestedIntensity()
         if (out.seconds > out.maxSeconds) out = out.copy(seconds = out.maxSeconds)
         return Edit(out, msg)
     }
@@ -151,7 +168,7 @@ data class ManualSettings(
     private fun capNoStirTemperature(msg: MutableList<String>): ManualSettings {
         if (speed != 0 || tempLevel <= limits.maxTempLevelNoStir) return this
         msg += tr("Sans mélange, %d °C maximum", Mcc.celsiusForLevel(limits.maxTempLevelNoStir))
-        return copy(tempLevel = limits.maxTempLevelNoStir, smartLevel = null)
+        return copy(tempLevel = limits.maxTempLevelNoStir, smartLevel = null).withSuggestedIntensity()
     }
 
     /** Sens de rotation ; null : sans mélange, pas de sens (rien ne change). */
@@ -172,7 +189,8 @@ data class ManualSettings(
     val direction: Direction get() = if (reverse) Direction.COUNTER_CLOCKWISE else Direction.CLOCKWISE
 
     fun spec(hotBlendConfirmed: Boolean = false, label: String = JobKind.MANUAL.label): JobSpec =
-        Programs.manual(speed, tempLevel, direction, seconds * 1000L, accessory, hotBlendConfirmed, label, smartLevel = smartLevel)
+        Programs.manual(speed, tempLevel, direction, seconds * 1000L, accessory, hotBlendConfirmed, label, smartLevel = smartLevel,
+            heatIntensity = heatIntensity)
 
     /** Ce qui s'oppose au démarrage, mixage à chaud compris ([bowlC] : température du bol, null si inconnue). */
     fun violations(bowlC: Int?): List<Violation> = SafetyPolicy.checkJob(spec(), bowlC)
@@ -195,6 +213,8 @@ data class ManualSettings(
         tempLevel > 0 && speed > limits.maxSpeedHeated -> Violation("heated_speed", tr("En chauffe, vitesse %d maximum", limits.maxSpeedHeated))
         reverse && speed > limits.maxSpeedReverse -> Violation("reverse_speed", tr("En sens inverse, vitesse %d maximum", limits.maxSpeedReverse))
         speed > limits.maxSpeed(accessory) -> Violation("accessory_speed", tr("%s : vitesse %d maximum", accessory.label, limits.maxSpeed(accessory)))
+        heatIntensity != null && (limits.heatIntensityFor == null || tempLevel == 0 || heatIntensity !in MIN_INTENSITY..MAX_INTENSITY) ->
+            Violation("intensity_range", tr("Intensité hors plage (%d à %d)", MIN_INTENSITY, MAX_INTENSITY))
         else -> null
     }
 
@@ -202,6 +222,10 @@ data class ManualSettings(
         const val CARD_TIME = 0
         const val CARD_TEMP = 1
         const val CARD_SPEED = 2
+        /** Heating intensity (K3502 only). */
+        const val CARD_INTENSITY = 3
+        const val MIN_INTENSITY = 1
+        const val MAX_INTENSITY = 10
 
         /** Niveau de la table du Smart pour une température absente de celle de Toque (40 °C), sinon null. */
         fun smartLevelFor(c: Int): Int? =

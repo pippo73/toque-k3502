@@ -49,7 +49,9 @@ class ManualScreen(
     // Le même départ que l'éditeur d'étape du téléphone (StepSettings.manualStart) : température de la
     // table juste en dessous, vitesse 0 seulement avec une température et si le robot le permet.
     private val manualLimits = ManualLimits(temperaturesC = caps.temperaturesC, heatNoStir = caps.has(Feature.HEAT_NO_STIR),
-        durationSteps = DurationSteps.of(a.prefs.durationSteps))
+        durationSteps = DurationSteps.of(a.prefs.durationSteps), heatIntensityFor = caps.heatIntensityFor)
+    /** K3502: a fourth card for the heating intensity ("power" in the stock app). */
+    private val hasIntensity = caps.heatIntensityFor != null
     /** Pendant un yaourt suivi ici : sa durée maximale (12 h), sinon toucher un réglage le ramènerait à 99 min. */
     private val fermentLimits = manualLimits.copy(maxSeconds = (Limits.MAX_MS_FERMENT / 1000).toInt())
     private var set = app.toque.core.recipes.StepSettings.manualStart(preset, manualLimits)
@@ -69,6 +71,11 @@ class ManualScreen(
     private lateinit var timeCard: ValueCard
     private lateinit var tempCard: ValueCard
     private lateinit var speedCard: ValueCard
+    /** K3502: heating intensity as a flame slider under the cards (a fourth card does not fit 1024 px). */
+    private var intensityRow: LinearLayout? = null
+    private var intensityValue: TextView? = null
+    private var intensitySub: TextView? = null
+    private var flames: app.toque.ui.FlameSlider? = null
     private lateinit var dirRow: LinearLayout
     private lateinit var accRow: LinearLayout
     private lateinit var ring: TempRing
@@ -91,10 +98,39 @@ class ManualScreen(
     private var touchedTemp = false
     private var touchedSpeed = false
     private var touchedDir = false
+    private var touchedIntensity = false
     private var configuredSeconds = seconds
     private val pushLive = Runnable { sendAdjust() }
     /** Jusqu'à cette heure, cartes et anneau montrent le réglage fait ici plutôt que celui de la cuisson en cours. */
     private var ownTargetUntil = 0L
+
+    private fun buildIntensityRow(): LinearLayout {
+        val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        row.setPadding(Ui.u(20), Ui.u(6), Ui.u(20), Ui.u(6))
+        val head = Ui.vertical(c)
+        head.addView(Ui.text(c, tr("Intensité").uppercase(), 15f, Ui.TEXT2, Ui.MEDIUM).apply { letterSpacing = 0.08f })
+        val line = Ui.horizontal(c, Gravity.BOTTOM)
+        val value = Ui.text(c, "", 34f, Ui.TEXT, Ui.LIGHT)
+        val sub = Ui.ellipsize(Ui.text(c, "", 14f, Ui.TEXT3))
+        line.addView(value)
+        line.addView(sub, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10, b = 6))
+        head.addView(line)
+        row.addView(head, LinearLayout.LayoutParams(Ui.u(170), Ui.WRAP))
+        val slider = app.toque.ui.FlameSlider(c, ManualSettings.MAX_INTENSITY) { v ->
+            selected = ManualSettings.CARD_INTENSITY
+            val cur = set.heatIntensity
+            if (cur == null) { change(ManualSettings.CARD_INTENSITY, 0); return@FlameSlider }
+            if (v != cur) change(ManualSettings.CARD_INTENSITY, v - cur) else refresh()
+        }
+        row.addView(slider, LinearLayout.LayoutParams(0, Ui.u(64), 1f))
+        row.isClickable = true
+        row.setOnClickListener { selected = ManualSettings.CARD_INTENSITY; refresh() }
+        intensityRow = row
+        intensityValue = value
+        intensitySub = sub
+        flames = slider
+        return row
+    }
 
     override fun build(): View {
         val root = Ui.horizontal(c, Gravity.TOP)
@@ -112,19 +148,23 @@ class ManualScreen(
             cards.addView(card, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { if (i < 2) rightMargin = Ui.u(14) })
         }
         left.addView(cards, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
+        if (hasIntensity) left.addView(buildIntensityRow(), Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
 
         val options = Ui.horizontal(c)
         dirRow = Ui.horizontal(c)
         accRow = Ui.horizontal(c)
         options.addView(dirRow)
-        options.addView(Ui.spacer(c, w = 18))
+        if (caps.reverse) options.addView(Ui.spacer(c, w = 18))
         options.addView(accRow)
+        // Rotation direction and whisk only where the robot has them (not on the K3502).
+        if (!caps.reverse) dirRow.visibility = View.GONE
+        if (caps.accessories.size < 2) accRow.visibility = View.GONE
         options.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(0, 1, 1f))
         turbo = HoldButton(c, "Turbo", onDown = {
             a.turboDown(accessory)
         }, onUp = { a.machine.turboUp() })
         options.addView(turbo, Ui.lp(Ui.WRAP, Ui.u(64)))
-        if (onPick != null) turbo.visibility = View.GONE
+        if (onPick != null || !caps.has(Feature.TURBO)) turbo.visibility = View.GONE
         left.addView(options, Ui.lp(Ui.MATCH, Ui.WRAP, t = 16))
         root.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = Ui.u(20) })
 
@@ -159,6 +199,7 @@ class ManualScreen(
             if (card == 0) timeEdited = true
             if (set.tempLevel != old.tempLevel || set.smartLevel != old.smartLevel) touchedTemp = true
             if (set.speed != old.speed) touchedSpeed = true
+            if (set.heatIntensity != old.heatIntensity) touchedIntensity = true
             pendingEdit = true
             // Le temps que la base applique le réglage et le renvoie dans son état.
             ownTargetUntil = SystemClock.uptimeMillis() + 1_500
@@ -223,23 +264,25 @@ class ManualScreen(
         val sp = if (touchedSpeed) speed else null
         val tl = if (touchedTemp) tempLevel else null
         val rv = if (touchedDir) reverse else null
+        val hi = if (touchedIntensity) set.heatIntensity else null
         timeEdited = false
+        touchedIntensity = false
         touchedSpeed = false
         touchedTemp = false
         touchedDir = false
-        if (sp == null && tl == null && rv == null && total == null) return
+        if (sp == null && tl == null && rv == null && total == null && hi == null) return
         // Smart, 40 °C : le niveau de sa table part avec la température.
         val sl = if (tl != null) smartLevel else null
         // L'instantané qui suivra la réponse porte le réglage : les cartes l'attendent encore un peu.
         ownTargetUntil = maxOf(ownTargetUntil, SystemClock.uptimeMillis() + 1_500)
-        a.machine.adjust(sp, tl, rv, total, s.hotBlendConfirmed, sl) { v ->
+        a.machine.adjust(sp, tl, rv, total, s.hotBlendConfirmed, sl, hi) { v ->
             if (!v.ok && v.has(SafetyPolicy.HOT_BLEND)) {
                 // La confirmation envoie le réglage demandé à l'ouverture de la fenêtre, quoi qu'il arrive entre-temps.
                 val shown = sp ?: a.snapshot.jobSpeed
                 val q = if (RobotProfiles.active.capabilities.measuresTemperature) tr("Le bol est à %d °C. Passer à la vitesse %d ?", a.snapshot.actualTempC, shown)
                     else tr("Ce robot ne mesure pas toujours la température du bol : Toque considère le contenu comme chaud. Passer à la vitesse %d ?", shown)
                 a.confirm(tr("Contenu chaud"), q, tr("Confirmer"), icon = Icon.Kind.THERMO) {
-                    a.machine.adjust(sp, tl, rv, total, true, sl) { a.refusal(it) }
+                    a.machine.adjust(sp, tl, rv, total, true, sl, hi) { a.refusal(it) }
                 }
                 resync()
             } else {
@@ -271,6 +314,23 @@ class ManualScreen(
             in 4..6 -> tr("Hacher")
             else -> tr("Mixer")
         } + if (reverse && speed > 0) " · " + tr("inverse") else "")
+        intensityRow?.let { row ->
+            val hi = set.heatIntensity
+            val off = tempLevel == 0 || hi == null
+            intensityValue?.text = if (off) "—" else "$hi"
+            intensityValue?.setTextColor(if (off) Ui.TEXT2 else Ui.TEXT)
+            intensitySub?.text = when {
+                off -> tr("Sans chauffe")
+                hi!! <= 3 -> tr("Douce")
+                hi <= 7 -> tr("Moyenne")
+                else -> tr("Forte")
+            }
+            val sel = selected == ManualSettings.CARD_INTENSITY
+            row.background = Ui.round(Ui.SURFACE, 20f, if (sel) Ui.ACCENT_INK else Ui.STROKE, if (sel) 2.5f else 1f)
+            flames?.value = hi ?: 0
+            flames?.active = !off
+            flames?.isEnabled = !off
+        }
         timeCard.select(selected == 0)
         tempCard.select(selected == 1)
         speedCard.select(selected == 2)
@@ -280,8 +340,8 @@ class ManualScreen(
         dirRow.addView(Ui.toggleChip(c, tr("Sens normal"), !reverse) { setReverse(false) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         dirRow.addView(Ui.toggleChip(c, tr("Inverse"), reverse) { setReverse(true) })
         accRow.removeAllViews()
-        accRow.addView(Ui.toggleChip(c, Accessory.BLADE.label, accessory == Accessory.BLADE) { setAccessory(Accessory.BLADE) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-        accRow.addView(Ui.toggleChip(c, Accessory.WHISK.label, accessory == Accessory.WHISK) { setAccessory(Accessory.WHISK) })
+        for (acc in Accessory.values().filter { it in caps.accessories })
+            accRow.addView(Ui.toggleChip(c, acc.label, accessory == acc) { setAccessory(acc) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
 
         // Pour une étape de recette, le bol d'aujourd'hui ne compte pas.
         val bowl = if (onPick == null && a.snapshot.hasSample) a.snapshot.actualTempC else null
@@ -329,6 +389,8 @@ class ManualScreen(
             val job = set.copy(seconds = remaining, speed = s.jobSpeed, reverse = s.jobReverse, accessory = acc,
                 limits = if (s.jobFerment) fermentLimits else manualLimits)
                 .withCelsius(if (s.jobTempLevel > 0) s.jobTempC else 0)
+                // The intensity really in use, not the one suggested for the temperature.
+                .let { if (it.heatIntensity != null && s.jobHeatIntensity > 0) it.copy(heatIntensity = s.jobHeatIntensity) else it }
             if (!startedHere) configuredSeconds = (s.totalMs / 1000).toInt().coerceIn(ManualLimits.MIN_SECONDS, job.maxSeconds)
             if (job != set || !wasFollowing) {
                 val onlyTime = job.copy(seconds = seconds) == set

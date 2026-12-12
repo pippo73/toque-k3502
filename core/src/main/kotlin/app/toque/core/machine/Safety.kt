@@ -11,7 +11,10 @@ import app.toque.core.protocol.SmartProgram
 /** Accessoire monté dans le bol : il limite la vitesse autorisée. */
 enum class Accessory(private val fr: String, val maxSpeed: Int) {
     BLADE(trKey("Lame"), 10),
-    WHISK(trKey("Fouet"), 4);
+    WHISK(trKey("Fouet"), 4),
+    // K3502 (manual of the K3501): kneading blade up to speed 3, sauté blade up to speed 2.
+    KNEADER(trKey("Pétrin"), 3),
+    SAUTE(trKey("Pale à rissoler"), 2);
 
     val label: String get() = tr(fr)
 }
@@ -39,6 +42,11 @@ data class Setting(
      * d'origine permet pour ce programme ([SmartProgram.allowsCelsius]) ; null = celle de la capture.
      */
     val programCelsius: Int? = null,
+    /**
+     * Heating intensity 0..10 chosen by hand, on boards that take it (K3502: the "power" byte of the
+     * stock app). Null: the board picks it from the temperature. Only with heating.
+     */
+    val heatIntensity: Int? = null,
 ) {
     val heated: Boolean get() = temperatureLevel > 0
     val temperatureC: Int get() = when {
@@ -395,11 +403,13 @@ object Programs {
         accessory: Accessory = Accessory.BLADE, hotBlendConfirmed: Boolean = false, label: String = JobKind.MANUAL.label,
         /** Smart : niveau de sa table (40 °C) ; [temperatureLevel] = niveau de Toque juste en dessous. */
         smartLevel: Int? = null,
+        /** K3502: heating intensity 1..10 chosen by hand; null = picked by the board's codec. */
+        heatIntensity: Int? = null,
     ) = JobSpec(
         kind = JobKind.MANUAL,
         label = label,
         phases = listOf(Phase(Setting(manualOperation(speed, temperatureLevel), speed, temperatureLevel, manualDirection(speed, direction),
-            smartLevel = smartLevel), durationMs)),
+            smartLevel = smartLevel, heatIntensity = if (temperatureLevel > 0) heatIntensity else null), durationMs)),
         totalMs = durationMs,
         cyclic = false,
         accessory = accessory,

@@ -1105,5 +1105,17 @@
   "Préchauffage jusqu'à l'ébullition, puis %s de cuisson": "Precalentando hasta que hierva, luego %s de cocción",
   "Préchauffer avant la cuisson vapeur (jusqu'à l'ébullition, 10 min au plus)": "Precalentar antes de cocinar al vapor (hasta que hierva, 10 min como máximo)",
   "Comme l'appli d'origine, le temps de cuisson vapeur ne commence qu'une fois l'eau à ébullition : les durées des recettes sont écrites pour cela. Le préchauffage peut être passé pendant qu'il chauffe.": "Como en la app original, el tiempo de cocción al vapor solo empieza cuando el agua hierve: las duraciones de las recetas están pensadas para ello. El precalentamiento se puede saltar mientras calienta.",
-  "Le robot est occupé ou une recette attend déjà": "El robot está ocupado o ya hay una receta en espera"
+  "Le robot est occupé ou une recette attend déjà": "El robot está ocupado o ya hay una receta en espera",
+  "Couvercle ouvert : la base s'est arrêtée": "Tapa abierta: la base se ha detenido",
+  "Bol retiré : la base s'est arrêtée": "Vaso retirado: la base se ha detenido",
+  "La base n'a plus reçu de signe de vie de Toque : elle s'est arrêtée": "La base ha dejado de recibir señales de Toque: se ha detenido",
+  "Android 7.1, port %s": "Android 7.1, puerto %s",
+  "Intensité": "Intensidad",
+  "Douce": "Suave",
+  "Moyenne": "Media",
+  "Forte": "Fuerte",
+  "Intensité : seulement avec une température": "Intensidad: solo con una temperatura",
+  "Intensité hors plage (%d à %d)": "Intensidad fuera de rango (%d a %d)",
+  "Pétrin": "Pala amasadora",
+  "Pale à rissoler": "Pala de sofreír"
 }

@@ -1105,5 +1105,17 @@
   "Clair": "Light",
   "Sombre uni": "Flat Dark",
   "Noël": "Christmas",
-  "Le robot est occupé ou une recette attend déjà": "The robot is busy or a recipe is already waiting"
+  "Le robot est occupé ou une recette attend déjà": "The robot is busy or a recipe is already waiting",
+  "Couvercle ouvert : la base s'est arrêtée": "Lid open: the base has stopped",
+  "Bol retiré : la base s'est arrêtée": "Bowl removed: the base has stopped",
+  "La base n'a plus reçu de signe de vie de Toque : elle s'est arrêtée": "The base stopped hearing from Toque: it has stopped",
+  "Android 7.1, port %s": "Android 7.1, port %s",
+  "Intensité": "Intensity",
+  "Douce": "Gentle",
+  "Moyenne": "Medium",
+  "Forte": "Strong",
+  "Intensité : seulement avec une température": "Intensity: only with a temperature",
+  "Intensité hors plage (%d à %d)": "Intensity out of range (%d to %d)",
+  "Pétrin": "Kneading blade",
+  "Pale à rissoler": "Sauté blade"
 }

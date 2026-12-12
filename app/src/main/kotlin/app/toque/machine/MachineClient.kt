@@ -142,8 +142,9 @@ class MachineClient(private val context: Context) {
         sendRaw(Ipc.STANDBY, Bundle().apply { putBoolean("standby", enabled) }, null)
 
     fun adjust(speed: Int? = null, temp: Int? = null, reverse: Boolean? = null, totalMs: Long? = null,
-               hot: Boolean = false, smartLevel: Int? = null, cb: (Verdict) -> Unit) {
+               hot: Boolean = false, smartLevel: Int? = null, heatIntensity: Int? = null, cb: (Verdict) -> Unit) {
         val b = Bundle()
+        heatIntensity?.let { b.putInt("heatIntensity", it) }
         speed?.let { b.putInt("speed", it) }
         temp?.let { b.putInt("temp", it) }
         // Smart : niveau de sa table pour 40 °C (absent de celle du Connect), avec [temp].

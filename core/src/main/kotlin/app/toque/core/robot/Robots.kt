@@ -5,6 +5,8 @@ import app.toque.core.i18n.trKey
 import app.toque.core.machine.Accessory
 import app.toque.core.protocol.BoardCodec
 import app.toque.core.protocol.ConnectCodec
+import app.toque.core.protocol.K3502
+import app.toque.core.protocol.K3502Codec
 import app.toque.core.protocol.Mcc
 import app.toque.core.protocol.Smart
 import app.toque.core.protocol.SmartCodec
@@ -51,6 +53,11 @@ data class Capabilities(
     val measuresSpeed: Boolean = true,
     /** La base mesure toujours la température (le Smart : seulement après une chauffe). */
     val measuresTemperature: Boolean = true,
+    /**
+     * Heating intensity set by hand (K3502): the value the stock app suggests for a temperature in °C.
+     * Null: the robot has no such setting.
+     */
+    val heatIntensityFor: ((Int) -> Int)? = null,
 ) {
     fun has(f: Feature): Boolean = f in features
 
@@ -92,6 +99,12 @@ class RobotProfile(
      * trame : à 100 ms, la commande suivante arriverait pendant sa réponse.
      */
     val framePeriodMs: Long = 100,
+    /**
+     * Freshness of the base status ([app.toque.core.machine.ControllerConfig.freshMs] and staleMs).
+     * The Lidl bases answer every frame; the K3502 base sends its status only once a second.
+     */
+    val freshMs: Long = 800,
+    val staleMs: Long = 1_500,
 ) {
     /** Nouveau codec (avec son propre compteur de séquence) pour une liaison. */
     fun newCodec(): BoardCodec = codecFactory()
@@ -155,7 +168,44 @@ object RobotProfiles {
         framePeriodMs = 200,
     )
 
-    val ALL: List<RobotProfile> = listOf(MC_CONNECT, MC_SMART)
+    /**
+     * Carbone K3502 (Tuya, "K30" family): protocol read from the stock app com.kitchenidea.k31 and
+     * from captures of 2026-12-11 (core/src/test/resources/k3502/). Not tried by the project yet.
+     * The stock app opens the serial port itself (no hardware service) and is the launcher: Android
+     * restarts it as soon as it is stopped, so it has to be disabled before Toque drives the base.
+     * Manual cooking only: reverse rotation, kneading and the other programs were never captured.
+     */
+    val K3502_PROFILE = RobotProfile(
+        id = "k3502",
+        brand = "Carbone",
+        name = "K3502",
+        models = listOf("K3502"),
+        serialDevice = "/dev/ttyS1",
+        baud = 9600,
+        vendorPackage = "com.kitchenidea.k31",
+        // No service of the stock app holds the port: this name matches none on purpose.
+        vendorHardwareService = "NoK3502HardwareService",
+        capabilities = Capabilities(
+            features = setOf(Feature.MANUAL, Feature.HEAT_NO_STIR),
+            temperaturesC = Mcc.TEMPERATURE_LEVELS.filter { it in 1..K3502.MAX_CELSIUS },
+            reverse = false,
+            // Manual: butterfly whisk up to speed 4, kneading blade up to 3, sauté blade up to 2.
+            accessories = setOf(Accessory.BLADE, Accessory.WHISK, Accessory.KNEADER, Accessory.SAUTE),
+            measuresSpeed = false,
+            heatIntensityFor = K3502::powerFor,
+        ),
+        lidlDevice = "K3502",
+        stockImport = false,
+        tested = false,
+        codecFactory = { K3502Codec(framePeriodMs = 200, commandsEnabled = { java.io.File(K3502.COMMANDS_FLAG).exists() }) },
+        credit = "pippo73",
+        framePeriodMs = 200,
+        // One status a second: allow one lost status before refusing a start, two before stopping.
+        freshMs = 1_500,
+        staleMs = 3_000,
+    )
+
+    val ALL: List<RobotProfile> = listOf(MC_CONNECT, MC_SMART, K3502_PROFILE)
 
     fun byId(id: String?): RobotProfile? = ALL.firstOrNull { it.id == id }
 
@@ -196,6 +246,8 @@ object RobotDetector {
                 Detection(RobotProfiles.MC_CONNECT, tr("Android 6, port %s", RobotProfiles.MC_CONNECT.serialDevice))
             f.sdkInt == 27 && RobotProfiles.MC_SMART.serialDevice in f.serialDevices ->
                 Detection(RobotProfiles.MC_SMART, tr("Android 8.1, port %s", RobotProfiles.MC_SMART.serialDevice))
+            f.sdkInt == 25 && RobotProfiles.K3502_PROFILE.serialDevice in f.serialDevices ->
+                Detection(RobotProfiles.K3502_PROFILE, tr("Android 7.1, port %s", RobotProfiles.K3502_PROFILE.serialDevice))
             else -> Detection(null, tr("aucune appli d'origine connue"))
         }
     }

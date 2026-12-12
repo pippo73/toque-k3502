@@ -158,7 +158,8 @@ class MachineService : Service() {
         val l = MachineLoop(
             transportFactory = factory,
             config = ControllerConfig(requireBowl = prefs.requireBowl, invertBowl = prefs.invertBowl, hotRamp = prefs.hotRamp,
-                bowlAutoZero = prefs.bowlAutoZero, emptyBowlG = prefs.emptyBowlG, bowlBitSeated = seated),
+                bowlAutoZero = prefs.bowlAutoZero, emptyBowlG = prefs.emptyBowlG, bowlBitSeated = seated,
+                freshMs = if (real) prefs.robot.freshMs else 800, staleMs = if (real) prefs.robot.staleMs else 1_500),
             // Cadence du robot pour la vraie base ; la démo et le jumeau parlent comme le Connect.
             periodMs = if (mode == Prefs.Mode.HARDWARE) prefs.robot.framePeriodMs else RobotProfiles.MC_CONNECT.framePeriodMs,
             onSnapshot = { s -> main.post { if (real) rememberBowlSense(s); publish(s) } },
@@ -314,7 +315,8 @@ class MachineService : Service() {
                 val total = if (data.containsKey("totalMs")) data.getLong("totalMs") else null
                 val hot = data.getBoolean("hot")
                 val smartLevel = if (data.containsKey("smartLevel")) data.getInt("smartLevel") else null
-                l.post { c -> reply(to, id, c.adjust(speed, temp, dir, total, hot, smartLevel)) }
+                val intensity = if (data.containsKey("heatIntensity")) data.getInt("heatIntensity") else null
+                l.post { c -> reply(to, id, c.adjust(speed, temp, dir, total, hot, smartLevel, intensity)) }
             }
             Ipc.TURBO_DOWN -> {
                 val acc = try { Accessory.valueOf(data.getString("accessory") ?: "") } catch (_: Exception) { Accessory.BLADE }
