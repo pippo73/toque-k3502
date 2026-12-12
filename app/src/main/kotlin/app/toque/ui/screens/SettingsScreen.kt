@@ -1185,9 +1185,12 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
         a.toast(tr("Vérifications…"))
         Thread {
             val problems = ArrayList<String>()
-            if (!RootShell.available()) problems += tr("accès root refusé")
+            // A robot whose port opens without root (K3502) needs neither root nor this step: its
+            // stock app cannot be stopped from here and is stopped or disabled through ADB instead.
+            val needsRoot = a.prefs.robot.serialNeedsRoot
+            if (needsRoot && !RootShell.available()) problems += tr("accès root refusé")
             val sync = LidlSync(a, a.prefs, a.app.recipes, a.app.log)
-            if (problems.isEmpty() && sync.installed()) {
+            if (needsRoot && problems.isEmpty() && sync.installed()) {
                 if (sync.components().hardwareService != null && !sync.setVendorHardware(false))
                     problems += tr("impossible de couper l'appli d'origine du moteur")
                 sync.forceStop()
