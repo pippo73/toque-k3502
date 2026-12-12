@@ -111,6 +111,13 @@ class RobotProfile(
      */
     val veryHighSpeedFrom: Int? = null,
     val maxVeryHighSpeedMs: Long = 0,
+    /** False: the serial port is opened without root (see RootSerialTransport.rootless). */
+    val serialNeedsRoot: Boolean = true,
+    /**
+     * True: network ADB is the only way into the tablet (no reachable USB port), so Toque never
+     * switches it off at boot.
+     */
+    val keepNetworkAdb: Boolean = false,
 ) {
     /** Nouveau codec (avec son propre compteur de séquence) pour une liaison. */
     fun newCodec(): BoardCodec = codecFactory()
@@ -203,6 +210,10 @@ object RobotProfiles {
         // Manual: speeds 8-10 for 2 minutes at most, then at least a minute of rest (the motor heats).
         veryHighSpeedFrom = 8,
         maxVeryHighSpeedMs = 2 * 60_000L,
+        // Its su (AOSP, root:shell 4750) refuses apps, but /dev/ttyS1 is crw-rw-rw-.
+        serialNeedsRoot = false,
+        // No reachable USB port: network ADB is the only way back in.
+        keepNetworkAdb = true,
         lidlDevice = "K3502",
         stockImport = false,
         tested = false,

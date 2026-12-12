@@ -1147,5 +1147,6 @@
   "E12 Balance en surcharge : plus de 5 kg sur la base à l'allumage. Allégez puis rallumez.": "E12 Bàscula sobrecarregada: més de 5 kg sobre la base en engegar. Alleugereix i torna a engegar.",
   "E19 La base n'a plus reçu de signe de vie de Toque : elle s'est arrêtée": "E19 La base ja no ha rebut senyals de Toque: s'ha aturat",
   "Erreur de la base E%02d": "Error de la base E%02d",
-  "Erreur de la base (code %d)": "Error de la base (codi %d)"
+  "Erreur de la base (code %d)": "Error de la base (codi %d)",
+  "%s non accessible sans root": "%s no accessible sense root"
 }

@@ -149,7 +149,7 @@ class MachineService : Service() {
                 val vendor = prefs.vendorPackage
                 log.write("machine", "robot : ${robot.displayName} ($dev, ${robot.baud} bauds)")
                 checkBootScript()
-                ({ RootSerialTransport(dev, robot.baud, vendor, robot.extraStopPackages, robot.newCodec()) })
+                ({ RootSerialTransport(dev, robot.baud, vendor, robot.extraStopPackages, robot.newCodec(), rootless = !robot.serialNeedsRoot) })
             }
         }
         // Le sens du capteur du bol n'est retenu que pour la vraie base : une base simulée a le sien.

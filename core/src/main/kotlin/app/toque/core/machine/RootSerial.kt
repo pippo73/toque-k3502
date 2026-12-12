@@ -193,6 +193,12 @@ class RootSerialTransport(
     private val vendorPackage: String? = "de.silpion.mc2",
     private val extraStopPackages: List<String> = emptyList(),
     override val codec: BoardCodec = ConnectCodec,
+    /**
+     * True: no root. The port is opened by the app's own user, which needs it readable and
+     * writable by everyone (K3502: crw-rw-rw-, and its su refuses apps). The stock app cannot be
+     * stopped from here: it must already be stopped or disabled, or both apps read the port.
+     */
+    private val rootless: Boolean = false,
 ) : Transport {
     companion object {
         const val SMART_DEVICE = "/dev/ttyMT1"
@@ -211,8 +217,8 @@ class RootSerialTransport(
     @Volatile private var process: Process? = null
 
     override fun open() {
-        val bb = PortCheck.prepare(device, vendorPackage, { command, timeoutMs -> RootShell.run(command, timeoutMs).out },
-            alsoStop = extraStopPackages)
+        val bb = if (rootless) rootlessBusybox() else PortCheck.prepare(device, vendorPackage,
+            { command, timeoutMs -> RootShell.run(command, timeoutMs).out }, alsoStop = extraStopPackages)
 
         val script = "D=$device; B=$bb; " +
             "\$B stty -F \$D $baud raw -echo cs8 -cstopb -parenb -crtscts clocal cread || exit 3; " +
@@ -222,7 +228,7 @@ class RootSerialTransport(
             // décompte pas et garderait la dernière commande. On envoie STOP depuis le pont.
             "for i in 1 2 3; do \$B printf '${shellOctal(codec.stopFrame())}' > \$D; \$B usleep 200000; done; " +
             "kill \$R 2>/dev/null"
-        val p = ProcessBuilder("su", "-c", script).start()
+        val p = (if (rootless) ProcessBuilder("sh", "-c", script) else ProcessBuilder("su", "-c", script)).start()
         process = p
         try {
             Thread.sleep(400)
@@ -242,6 +248,15 @@ class RootSerialTransport(
             process = null
             throw IOException(tr("Pont série arrêté (code %d) %s", exited, err))
         }
+    }
+
+    /** Busybox and port checks without root: plain file tests as the app's own user. */
+    private fun rootlessBusybox(): String {
+        val f = java.io.File(device)
+        if (!f.exists()) throw IOException(tr("%s absent", device))
+        if (!f.canRead() || !f.canWrite()) throw IOException(tr("%s non accessible sans root", device))
+        return PortCheck.BUSYBOX.firstOrNull { !it.contains('*') && java.io.File(it).canExecute() }
+            ?: throw IOException(tr("busybox introuvable (fourni par Magisk)"))
     }
 
     /** Octets sous forme d'échappements octaux pour `printf` (\252\000…). */

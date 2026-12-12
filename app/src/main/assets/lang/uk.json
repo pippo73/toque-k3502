@@ -1147,5 +1147,6 @@
   "E12 Balance en surcharge : plus de 5 kg sur la base à l'allumage. Allégez puis rallumez.": "E12 Ваги перевантажено: понад 5 кг на базі під час увімкнення. Зменште вагу й увімкніть знову.",
   "E19 La base n'a plus reçu de signe de vie de Toque : elle s'est arrêtée": "E19 База більше не отримувала сигналу від Toque: вона зупинилася",
   "Erreur de la base E%02d": "Помилка бази E%02d",
-  "Erreur de la base (code %d)": "Помилка бази (код %d)"
+  "Erreur de la base (code %d)": "Помилка бази (код %d)",
+  "%s non accessible sans root": "%s недоступний без root"
 }

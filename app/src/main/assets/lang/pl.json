@@ -1147,5 +1147,6 @@
   "E12 Balance en surcharge : plus de 5 kg sur la base à l'allumage. Allégez puis rallumez.": "E12 Waga przeciążona: ponad 5 kg na podstawie przy włączaniu. Odciąż i włącz ponownie.",
   "E19 La base n'a plus reçu de signe de vie de Toque : elle s'est arrêtée": "E19 Podstawa przestała otrzymywać sygnał od Toque: zatrzymała się",
   "Erreur de la base E%02d": "Błąd podstawy E%02d",
-  "Erreur de la base (code %d)": "Błąd modułu sprzętowego (kod %d)"
+  "Erreur de la base (code %d)": "Błąd modułu sprzętowego (kod %d)",
+  "%s non accessible sans root": "%s niedostępny bez roota"
 }

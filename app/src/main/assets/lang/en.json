@@ -1147,5 +1147,6 @@
   "E12 Balance en surcharge : plus de 5 kg sur la base à l'allumage. Allégez puis rallumez.": "E12 Scale overloaded: more than 5 kg on the base at power-on. Lighten it, then switch on again.",
   "E19 La base n'a plus reçu de signe de vie de Toque : elle s'est arrêtée": "E19 The base no longer heard from Toque: it stopped",
   "Erreur de la base E%02d": "Base error E%02d",
-  "Erreur de la base (code %d)": "Base error (code %d)"
+  "Erreur de la base (code %d)": "Base error (code %d)",
+  "%s non accessible sans root": "%s not accessible without root"
 }

@@ -113,8 +113,13 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
             // ADB par Wi-Fi coupé à chaque démarrage (#63), même sur un robot mis à jour sans repasser par
             // setup-root.sh (toque-su.sh le fait déjà, s'il est là). Une commande root : hors du fil principal.
-            val pending: PendingResult? = goAsync()
-            AdbWifiJob.resetOnBoot(ToqueApp.of(c).log) { pending?.finish() }
+            // Not before the robot is confirmed: an unconfirmed robot defaults to the Connect profile,
+            // and on a K3502 network ADB is the only way in.
+            val prefs = Prefs(c)
+            if (prefs.robotConfirmed && !prefs.robot.keepNetworkAdb) {
+                val pending: PendingResult? = goAsync()
+                AdbWifiJob.resetOnBoot(ToqueApp.of(c).log) { pending?.finish() }
+            }
         }
         SyncService.schedule(c)
         c.startService(Intent(c, MachineService::class.java))

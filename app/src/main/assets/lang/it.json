@@ -1147,5 +1147,6 @@
   "E12 Balance en surcharge : plus de 5 kg sur la base à l'allumage. Allégez puis rallumez.": "E12 Bilancia sovraccarica: più di 5 kg sulla base all'accensione. Alleggerisci e riaccendi.",
   "E19 La base n'a plus reçu de signe de vie de Toque : elle s'est arrêtée": "E19 La base non ha più ricevuto segni di vita da Toque: si è fermata",
   "Erreur de la base E%02d": "Errore della base E%02d",
-  "Erreur de la base (code %d)": "Errore della base (codice %d)"
+  "Erreur de la base (code %d)": "Errore della base (codice %d)",
+  "%s non accessible sans root": "%s non accessibile senza root"
 }
