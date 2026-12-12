@@ -227,10 +227,18 @@ object K3502 {
     }
 
     fun errorMessage(code: Int): String = when (code) {
-        ERR_LID_OPEN -> tr("Couvercle ouvert : la base s'est arrêtée")
-        ERR_BOWL_REMOVED -> tr("Bol retiré : la base s'est arrêtée")
-        ERR_HEARTBEAT -> tr("La base n'a plus reçu de signe de vie de Toque : elle s'est arrêtée")
-        else -> tr("Erreur de la base (code %d)", code)
+        // The error byte is the E number of the manual and of the stock app (E01, E02… E19).
+        ERR_LID_OPEN -> tr("E01 Couvercle ouvert : la base s'est arrêtée")
+        ERR_BOWL_REMOVED -> tr("E02 Bol retiré ou capteur de température non détecté : la base s'est arrêtée")
+        3 -> tr("E03 Moteur bloqué : trop de contenu dans le bol. Réduisez la quantité ou coupez plus petit, puis relancez.")
+        4 -> tr("E04 Température trop haute : bol vide ou trop peu de contenu. Ajoutez des aliments.")
+        5 -> tr("E05 Moteur trop chaud : laissez-le refroidir avant de relancer.")
+        7 -> tr("E07 Changement de vitesse bloqué : arrêtez puis relancez.")
+        8 -> tr("E08 Capteur de température du moteur non détecté : arrêtez puis relancez.")
+        11 -> tr("E11 Vitesse au-dessus de 4 avec une température trop haute")
+        12 -> tr("E12 Balance en surcharge : plus de 5 kg sur la base à l'allumage. Allégez puis rallumez.")
+        ERR_HEARTBEAT -> tr("E19 La base n'a plus reçu de signe de vie de Toque : elle s'est arrêtée")
+        else -> tr("Erreur de la base E%02d", code)
     }
 }
 

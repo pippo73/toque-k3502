@@ -105,6 +105,12 @@ class RobotProfile(
      */
     val freshMs: Long = 800,
     val staleMs: Long = 1_500,
+    /**
+     * A stricter limit for the fastest speeds, on top of Toque's own (15 min above speed 6):
+     * speeds from [veryHighSpeedFrom] run at most [maxVeryHighSpeedMs]. Null: no such limit.
+     */
+    val veryHighSpeedFrom: Int? = null,
+    val maxVeryHighSpeedMs: Long = 0,
 ) {
     /** Nouveau codec (avec son propre compteur de séquence) pour une liaison. */
     fun newCodec(): BoardCodec = codecFactory()
@@ -194,6 +200,9 @@ object RobotProfiles {
             measuresSpeed = false,
             heatIntensityFor = K3502::powerFor,
         ),
+        // Manual: speeds 8-10 for 2 minutes at most, then at least a minute of rest (the motor heats).
+        veryHighSpeedFrom = 8,
+        maxVeryHighSpeedMs = 2 * 60_000L,
         lidlDevice = "K3502",
         stockImport = false,
         tested = false,

@@ -303,7 +303,15 @@ object SafetyPolicy {
         // compte le seul temps passé au-dessus de la vitesse 6.
         val highMs = if (spec.capturedSteps && !spec.cyclic)
             spec.phases.filter { it.setting.speed > 6 }.sumOf { minOf(it.durationMs, spec.totalMs) } else spec.totalMs
-        val base = if (fastest > 6 && highMs > Limits.MAX_MS_HIGH_SPEED) Limits.MAX_MS_HIGH_SPEED else Limits.MAX_MS_DEFAULT
+        var base = if (fastest > 6 && highMs > Limits.MAX_MS_HIGH_SPEED) Limits.MAX_MS_HIGH_SPEED else Limits.MAX_MS_DEFAULT
+        // Robot-specific limit for its fastest speeds (K3502: 2 min from speed 8), counted the same way.
+        val robot = app.toque.core.robot.RobotProfiles.active
+        val from = robot.veryHighSpeedFrom
+        if (from != null && fastest >= from) {
+            val veryHighMs = if (spec.capturedSteps && !spec.cyclic)
+                spec.phases.filter { it.setting.speed >= from }.sumOf { minOf(it.durationMs, spec.totalMs) } else spec.totalMs
+            if (veryHighMs > robot.maxVeryHighSpeedMs) base = minOf(base, robot.maxVeryHighSpeedMs)
+        }
         return when (spec.kind) {
             JobKind.KNEAD -> minOf(base, Limits.MAX_MS_KNEAD)
             JobKind.TOAST -> minOf(base, Limits.MAX_MS_TOAST)
