@@ -63,6 +63,15 @@ class ScaleScreen(a: MainActivity, private val forcedIngredient: String? = null)
     private var tareRequestedAtMs = 0L
     private var tareTargetWeight = 0
 
+    /** K3502: the base sends weights only once its scale is open (enter and tare), like the stock app. */
+    override fun onShow() {
+        if (a.prefs.robot.scaleOnDemand) a.machine.tare(auto = true)
+    }
+
+    override fun onHide() {
+        if (a.prefs.robot.scaleOnDemand) a.machine.leaveScale()
+    }
+
     override fun build(): View {
         val root = Ui.horizontal(c, Gravity.TOP)
         root.setPadding(Ui.u(24), Ui.u(10), Ui.u(24), Ui.u(20))

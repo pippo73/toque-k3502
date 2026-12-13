@@ -329,6 +329,7 @@ class MachineService : Service() {
                 l.post { c -> c.tare(learn) }
             }
             Ipc.FORGET_BOWL -> l.post { c -> c.forgetEmptyBowl() }
+            Ipc.LEAVE_SCALE -> l.post { c -> c.leaveScale() }
             Ipc.ACK_FAULT -> l.post { c -> reply(to, id, c.acknowledgeFault()) }
             Ipc.RECONFIGURE -> Thread {
                 val busy = try { l.call { it.busy } } catch (_: Exception) { true }

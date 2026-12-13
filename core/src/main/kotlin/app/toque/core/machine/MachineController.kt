@@ -682,6 +682,11 @@ class MachineController(
         requestTare()
     }
 
+    /** The scale screen closed: boards that open their scale on demand close it (K3502). */
+    fun leaveScale() {
+        codec.leaveScale()
+    }
+
     /** Oublie le bol vide appris (réglages). */
     fun forgetEmptyBowl() {
         bowl.forgetEmptyBowl()

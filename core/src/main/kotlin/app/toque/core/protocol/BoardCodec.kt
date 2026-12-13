@@ -68,6 +68,9 @@ interface BoardCodec {
     /** La tare n'est envoyée qu'au repos (sur le Smart, la trame de tare est une trame STOP). */
     val tareOnlyAtRest: Boolean
 
+    /** Boards whose scale must be opened (K3502): close it, the scale screen is gone. No-op elsewhere. */
+    fun leaveScale() {}
+
     /** Message lisible pour un code d'erreur de la carte. */
     fun errorMessage(code: Int): String
 

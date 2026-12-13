@@ -365,7 +365,12 @@ class ManualScreen(
 
     override fun onSnapshot(s: Snapshot) {
         showRing(s)
-        weight.text = if (s.hasSample) tr("Balance : %d g", s.weightG) else tr("Base non connectée")
+        weight.text = when {
+            !s.hasSample -> tr("Base non connectée")
+            // K3502: the scale is closed, there is no current weight to show.
+            s.scaleState == app.toque.core.protocol.SCALE_CLOSED -> ""
+            else -> tr("Balance : %d g", s.weightG)
+        }
         if (onPick != null) return
         val ended = s.kind?.name == "MANUAL" && (s.state == JobState.FINISHED || s.state == JobState.ABORTED)
         if (wasEnded && s.kind == null) {

@@ -118,6 +118,8 @@ class RobotProfile(
      * switches it off at boot.
      */
     val keepNetworkAdb: Boolean = false,
+    /** The base sends weights only once the scale is opened (K3502): the scale screen opens and closes it. */
+    val scaleOnDemand: Boolean = false,
 ) {
     /** Nouveau codec (avec son propre compteur de séquence) pour une liaison. */
     fun newCodec(): BoardCodec = codecFactory()
@@ -214,10 +216,11 @@ object RobotProfiles {
         serialNeedsRoot = false,
         // No reachable USB port: network ADB is the only way back in.
         keepNetworkAdb = true,
+        scaleOnDemand = true,
         lidlDevice = "K3502",
         stockImport = false,
         tested = false,
-        codecFactory = { K3502Codec(framePeriodMs = 200, commandsEnabled = { java.io.File(K3502.COMMANDS_FLAG).exists() }) },
+        codecFactory = { K3502Codec(framePeriodMs = 200, commandsEnabled = { K3502.commandsSwitchOn() }) },
         credit = "pippo73",
         framePeriodMs = 200,
         // One status a second: allow one lost status before refusing a start, two before stopping.

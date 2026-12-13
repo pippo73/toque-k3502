@@ -234,6 +234,24 @@ class K3502ProtocolTest {
         assertEquals(Mcc.hex(K3502.scale(false)), start[0])
     }
 
+    @Test fun leavingTheScaleScreenClosesTheScaleAndHidesTheOldWeight() {
+        val c = K3502Codec()
+        c.decodeRx(status(K3502.STATE_IDLE))
+        val closed = c.decodeRx(status(K3502.STATE_IDLE))
+        assertEquals(app.toque.core.protocol.SCALE_CLOSED, closed.scaleState)
+        c.encodeTx(Operation.STOP, 0, 0, Direction.CLOCKWISE, true, 0, null, null, null)
+        assertEquals(1564, c.decodeRx(h("A5 5A 09 04 01 00 06 1C 2F")).weight)
+        c.leaveScale()
+        val leave = frames(c.encodeTx(Operation.STOP, 0, 0, Direction.CLOCKWISE, false, 0, null, null, null))
+        assertEquals(listOf(Mcc.hex(K3502.scale(false))), leave)
+        val after = c.decodeRx(status(K3502.STATE_IDLE))
+        assertEquals(0, after.weight)
+        assertEquals(app.toque.core.protocol.SCALE_CLOSED, after.scaleState)
+        // Asked twice, sent once.
+        c.leaveScale()
+        assertEquals(0, c.encodeTx(Operation.STOP, 0, 0, Direction.CLOCKWISE, false, 0, null, null, null).size)
+    }
+
     @Test fun telemetryReportsTheSafetyStops() {
         val c = K3502Codec()
         val lid = c.decodeRx(status(K3502.STATE_SAFETY_STOP, 2, 0, 0, K3502.ERR_LID_OPEN, locked = 0))

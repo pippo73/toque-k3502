@@ -128,6 +128,8 @@ class MachineClient(private val context: Context) {
     /** [auto] : tare faite par Toque (recette), qui n'apprend jamais le poids du bol vide. */
     fun tare(auto: Boolean = false) = sendRaw(Ipc.TARE, if (auto) Bundle().apply { putBoolean("auto", true) } else null, null)
     fun forgetEmptyBowl() = sendRaw(Ipc.FORGET_BOWL, null, null)
+    /** The scale screen closed (K3502 closes its scale). */
+    fun leaveScale() = sendRaw(Ipc.LEAVE_SCALE, null, null)
     fun acknowledge(cb: (Verdict) -> Unit) = sendRaw(Ipc.ACK_FAULT, null, cb)
     fun turboDown(accessory: Accessory, cb: (Verdict) -> Unit) =
         sendRaw(Ipc.TURBO_DOWN, Bundle().apply { putString("accessory", accessory.name) }, cb)

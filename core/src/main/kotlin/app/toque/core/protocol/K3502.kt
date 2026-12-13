@@ -73,6 +73,11 @@ object K3502 {
      * then stops by itself within ~10 s for lack of heartbeat.
      */
     const val COMMANDS_FLAG = "/sdcard/toque-k3502-comandi"
+    /** Same switch in Toque's own external folder: readable without the storage permission. */
+    const val COMMANDS_FLAG_APP = "/sdcard/Android/data/app.toque/files/toque-k3502-comandi"
+    /** True when either switch file exists. */
+    fun commandsSwitchOn(): Boolean =
+        listOf(COMMANDS_FLAG_APP, COMMANDS_FLAG).any { try { java.io.File(it).exists() } catch (_: SecurityException) { false } }
 
     /** Highest temperature the stock app offers (its config: maxTemp 120). */
     const val MAX_CELSIUS = 120
@@ -308,6 +313,9 @@ class K3502StreamParser : FrameParser {
  * The base sends its status once a second; the weight comes in its own frame, and only while the
  * scale is open. [decodeRx] keeps the last of each and returns them merged.
  */
+/** Telemetry scale state while the K3502 scale is closed: the weight shown is meaningless. */
+const val SCALE_CLOSED = "closed"
+
 class K3502Codec(
     private val framePeriodMs: Long = 200,
     /**
@@ -323,6 +331,8 @@ class K3502Codec(
     private var lastStatus: K3502.Status? = null
     private var lastWeight: K3502.Weight? = null
     private var scaleOpen = false
+    /** Asked by the scale screen when it closes: sent at the next frame at rest. */
+    private var leaveScalePending = false
 
     /** Parameters last sent (speed byte, celsius, power), null at rest. */
     private var sentParams: Triple<Int, Int, Int>? = null
@@ -383,10 +393,11 @@ class K3502Codec(
             targetTemperatureLevel = Mcc.levelAtMost(celsius),
             targetTemperature = celsius,
             actualTemperature = s?.bowlCelsius ?: 0,
-            weight = lastWeight?.grams?.takeIf { it != K3502.WEIGHT_NO_BOWL } ?: 0,
+            // Weight frames come only while the scale is open: the last one is stale once it closes.
+            weight = if (scaleOpen) lastWeight?.grams?.takeIf { it != K3502.WEIGHT_NO_BOWL } ?: 0 else 0,
             firmwareVersion = ((s?.version ?: 0) shl 8) or (s?.softwareVersion ?: 0),
             scaleStateRaw = if (scaleOpen) 2 else 0,
-            scaleState = "normal",
+            scaleState = if (scaleOpen) "normal" else SCALE_CLOSED,
             calibrationStep = 0,
             unknownByte24 = 0,
             warnings = warnings,
@@ -431,6 +442,11 @@ class K3502Codec(
     override val stopSettleMs: Long get() = 2_000
     /** With the scale open the base sends weights instead of its status: tare only at rest. */
     override val tareOnlyAtRest: Boolean get() = true
+
+    @Synchronized
+    override fun leaveScale() {
+        if (scaleOpen) leaveScalePending = true
+    }
     override fun errorMessage(code: Int): String = K3502.errorMessage(code)
 
     @Synchronized
@@ -454,7 +470,12 @@ class K3502Codec(
             if (tare) {
                 out.add(K3502.scale(true))
                 scaleOpen = true
+            } else if (leaveScalePending && scaleOpen) {
+                out.add(K3502.scale(false))
+                scaleOpen = false
+                lastWeight = null
             }
+            leaveScalePending = false
             return join(out)
         }
         require(!tare) { "tare seulement au repos" }
@@ -466,7 +487,9 @@ class K3502Codec(
             // The base reports weights instead of its status while the scale is open.
             out.add(K3502.scale(false))
             scaleOpen = false
+            lastWeight = null
         }
+        leaveScalePending = false
         val baseMatches = s != null && s.running &&
             s.speedByte == wanted.first && s.celsius == wanted.second && s.power == wanted.third
         if (wanted != sentParams || (!baseMatches && ticksSinceResend >= ticksPerSecond)) {

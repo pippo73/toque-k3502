@@ -37,6 +37,7 @@ object Ipc {
     const val FORGET_BOWL = 25
     const val STANDBY = 26
     const val SKIP_PREHEAT = 27
+    const val LEAVE_SCALE = 28
 
     /** Clé de la langue de l'interface, jointe à chaque commande. */
     const val LANG = "lang"
