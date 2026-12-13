@@ -377,30 +377,39 @@ class ProgressLine(c: Context) : View(c) {
  * boutons sont à la même distance ([INSET]) de son bord en haut, en bas et à droite.
  */
 class MachineBar(private val a: MainActivity) : FrameLayout(a) {
+    /**
+     * K3502: a taller bar, read from across the kitchen, with a bigger Stop. Its screen is small
+     * and the Stop is the emergency stop too.
+     */
+    private val big = app.toque.core.robot.RobotProfiles.active === app.toque.core.robot.RobotProfiles.K3502_PROFILE
+    private val btn = if (big) BIG_BUTTON else BUTTON
+    private val radius = btn / 2f + INSET
+    private val chipSize = if (big) 22f else 16f
     private val jobRow = Ui.horizontal(a)
     private val faultRow = Ui.horizontal(a)
-    private val label = Ui.ellipsize(Ui.text(a, "", 20f, Ui.TEXT, Ui.MEDIUM))
-    private val state = Ui.ellipsize(Ui.text(a, "", 16f, Ui.TEXT2))
+    private val label = Ui.ellipsize(Ui.text(a, "", if (big) 26f else 20f, Ui.TEXT, Ui.MEDIUM))
+    private val state = Ui.ellipsize(Ui.text(a, "", if (big) 20f else 16f, Ui.TEXT2))
     /** Rapetissé plutôt que coupé quand les pastilles prennent la place (libellés longs, trois pastilles). */
-    private val time = Ui.fitText(a, 40f, 24f, Ui.TEXT, Ui.LIGHT)
+    private val time = Ui.fitText(a, if (big) 64f else 40f, 24f, Ui.TEXT, Ui.LIGHT)
     private val progress = ProgressLine(a)
     private val chips = Ui.horizontal(a)
-    private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, Ui.TEXT)
-    private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, Ui.TEXT)
+    private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, Ui.TEXT, size = chipSize)
+    private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, Ui.TEXT, size = chipSize)
     /** K3502: the heating intensity of the running step (1..10), as a flame with the number on it. */
-    private val powerText = Ui.text(a, "", 15f, Ui.TEXT, Ui.MEDIUM).apply {
+    private val flame = if (big) 64 else 34
+    private val powerText = Ui.text(a, "", if (big) 26f else 15f, Ui.TEXT, Ui.MEDIUM).apply {
         gravity = android.view.Gravity.CENTER
         // The flame's body is in its lower half: the number sits there.
-        setPadding(0, Ui.u(9), 0, 0)
+        setPadding(0, Ui.u(flame * 0.26f), 0, 0)
     }
     private val powerChip = android.widget.FrameLayout(a).apply {
         background = Ui.round(Ui.SURFACE2, 40f)
         setPadding(Ui.u(8), Ui.u(1), Ui.u(8), Ui.u(1))
-        addView(Icon(a, Icon.Kind.FLAME, Ui.ACCENT), Ui.flp(Ui.u(34), Ui.u(34), android.view.Gravity.CENTER))
-        addView(powerText, Ui.flp(Ui.u(34), Ui.u(34), android.view.Gravity.CENTER))
+        addView(Icon(a, Icon.Kind.FLAME, Ui.ACCENT), Ui.flp(Ui.u(flame), Ui.u(flame), android.view.Gravity.CENTER))
+        addView(powerText, Ui.flp(Ui.u(flame), Ui.u(flame), android.view.Gravity.CENTER))
         visibility = View.GONE
     }
-    private val dirChip = Ui.chip(a, tr("Inverse"), Icon.Kind.REVERSE, Ui.COOL)
+    private val dirChip = Ui.chip(a, tr("Inverse"), Icon.Kind.REVERSE, Ui.COOL, size = chipSize)
     private val pauseBtn: LinearLayout
     /** Vapeur : passer le préchauffage, visible seulement pendant celui-ci. */
     private val skipBtn: LinearLayout
@@ -426,14 +435,14 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         // Transparente autour de la carte : le dégradé du fond passe derrière, comme pour la barre du haut.
         setPadding(Ui.u(SIDE), 0, Ui.u(SIDE), Ui.u(BOTTOM_GAP))
         // Programme
-        jobRow.background = Ui.round(Ui.SURFACE, RADIUS, Ui.STROKE, 1f)
+        jobRow.background = Ui.round(Ui.SURFACE, radius, Ui.STROKE, 1f)
         jobRow.setPadding(Ui.u(TEXT_INSET), Ui.u(INSET), Ui.u(INSET), Ui.u(INSET))
         // La hauteur de ses boutons, même quand aucun n'est affiché (Turbo).
-        jobRow.minimumHeight = Ui.u(BUTTON + 2 * INSET)
+        jobRow.minimumHeight = Ui.u(btn + 2 * INSET)
         val left = Ui.vertical(a)
         left.addView(label)
         left.addView(state, Ui.lp(t = 4))
-        jobRow.addView(left, LinearLayout.LayoutParams(Ui.u(210), Ui.WRAP))
+        jobRow.addView(left, LinearLayout.LayoutParams(Ui.u(if (big) 230 else 210), Ui.WRAP))
         val mid = Ui.vertical(a, Gravity.CENTER_HORIZONTAL)
         mid.addView(time, Ui.lp(Ui.WRAP, Ui.WRAP))
         mid.addView(progress, Ui.lp(Ui.MATCH, Ui.u(6), t = 6))
@@ -443,27 +452,27 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         chips.addView(powerChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         chips.addView(dirChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         jobRow.addView(chips)
-        pauseBtn = Ui.button(a, "", Ui.Style.SECONDARY, Icon.Kind.PAUSE, height = BUTTON) { onPause() }
-        stopBtn = Ui.button(a, "", Ui.Style.DANGER, Icon.Kind.STOP, height = BUTTON) {
+        pauseBtn = Ui.button(a, "", Ui.Style.SECONDARY, Icon.Kind.PAUSE, height = btn, textSize = if (big) 34f else 20f) { onPause() }
+        stopBtn = Ui.button(a, "", Ui.Style.DANGER, Icon.Kind.STOP, height = btn, textSize = if (big) 38f else 20f) {
             a.machine.stop()
         }
-        okBtn = Ui.button(a, "OK", Ui.Style.SECONDARY, Icon.Kind.CHECK, height = BUTTON) { a.machine.clearFinished() }
-        skipBtn = Ui.button(a, tr("Passer le préchauffage"), Ui.Style.SECONDARY, Icon.Kind.CHEVRON, height = BUTTON, textSize = 18f) {
+        okBtn = Ui.button(a, "OK", Ui.Style.SECONDARY, Icon.Kind.CHECK, height = btn) { a.machine.clearFinished() }
+        skipBtn = Ui.button(a, tr("Passer le préchauffage"), Ui.Style.SECONDARY, Icon.Kind.CHEVRON, height = btn, textSize = 18f) {
             a.machine.skipPreheat { a.refusal(it) }
         }
         skipBtn.visibility = View.GONE
         jobRow.addView(skipBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 6))
-        jobRow.addView(pauseBtn, Ui.lp(Ui.u(84), Ui.WRAP, l = 6))
-        jobRow.addView(stopBtn, Ui.lp(Ui.u(84), Ui.WRAP, l = 10))
+        jobRow.addView(pauseBtn, Ui.lp(Ui.u(if (big) 120 else 84), Ui.WRAP, l = 6))
+        jobRow.addView(stopBtn, Ui.lp(Ui.u(if (big) 170 else 84), Ui.WRAP, l = 10))
         jobRow.addView(okBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
         addView(jobRow, Ui.flp(Ui.MATCH, Ui.WRAP))
         // Alerte : la même carte, en rouge sombre ; en rouge pâle sur le thème clair, où le texte est foncé.
-        faultRow.background = Ui.round(Ui.FAULT_BG, RADIUS, Ui.FAULT_BORDER, 1f)
+        faultRow.background = Ui.round(Ui.FAULT_BG, radius, Ui.FAULT_BORDER, 1f)
         faultRow.setPadding(Ui.u(TEXT_INSET), Ui.u(INSET), Ui.u(INSET), Ui.u(INSET))
-        faultRow.minimumHeight = Ui.u(BUTTON + 2 * INSET)
+        faultRow.minimumHeight = Ui.u(btn + 2 * INSET)
         faultRow.addView(Icon(a, Icon.Kind.WARNING, Ui.DANGER), LinearLayout.LayoutParams(Ui.u(34), Ui.u(34)).apply { rightMargin = Ui.u(14) })
         faultRow.addView(faultText, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(14) })
-        faultRow.addView(Ui.button(a, tr("Acquitter"), Ui.Style.SECONDARY, Icon.Kind.CHECK, height = BUTTON) {
+        faultRow.addView(Ui.button(a, tr("Acquitter"), Ui.Style.SECONDARY, Icon.Kind.CHECK, height = btn) {
             a.machine.acknowledge { v -> a.refusal(v) }
         })
         addView(faultRow, Ui.flp(Ui.MATCH, Ui.WRAP))
@@ -599,6 +608,8 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         const val BOTTOM_GAP = 14
         /** Hauteur des boutons. */
         const val BUTTON = 64
+        /** K3502: buttons of the taller bar. */
+        const val BIG_BUTTON = 112
         /** Distance des boutons au bord de la carte, la même en haut, en bas et à droite. */
         const val INSET = 8
         /** Retrait du texte à gauche, dans l'arrondi de la carte. */

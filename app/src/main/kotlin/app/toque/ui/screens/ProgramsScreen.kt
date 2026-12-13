@@ -124,8 +124,16 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
     private var editing = false
     private var lastStartMs = 0L
     private lateinit var turbo: HoldButton
+    /** Rows of cards and their scroll view, when there are more than 4 programs. */
+    private var scrollView: android.widget.ScrollView? = null
+    private var rowsView: LinearLayout? = null
+    /** The card shown enlarged ("pop"), so only a change of focus animates. */
+    private var poppedIndex = -1
 
     companion object {
+        /** Enlarged card ("pop") and the room kept for it above and below the rows. */
+        private const val POP_SCALE = 1.08f
+        private const val POP_ROOM = 20
         /** Programmes de l'écran, dans son ordre, pour le robot choisi (Réglages › Cuisson). */
         private val ORDER = listOf(
             Feature.KNEAD, Feature.STEAM, Feature.TOAST, Feature.YOGURT, Feature.CLEANING, Feature.MIXER,
@@ -236,7 +244,14 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
             row.addView(View(c), LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { if (k < 3) rightMargin = Ui.u(16) })
         if (many) {
             rows.addView(row, Ui.lp(Ui.MATCH, rowHeight(row)))
+            // Room above and below for the enlarged card, which the scroll view would otherwise cut.
+            rows.setPadding(0, Ui.u(POP_ROOM), 0, Ui.u(POP_ROOM))
+            rows.clipChildren = false
+            for (k in 0 until rows.childCount) (rows.getChildAt(k) as? android.view.ViewGroup)?.clipChildren = false
             val scroll = Ui.scroll(c, rows)
+            scroll.clipChildren = false
+            scrollView = scroll
+            rowsView = rows
             root.addView(scroll, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
             // Ouvert sur un programme d'une ligne plus bas (le nettoyage, en fin de recette) : sa ligne est amenée
             // à l'écran. Sinon la molette lancerait un programme qu'on ne voit pas.
@@ -317,6 +332,38 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
             p.minusIcon.color = btnFg
             p.plusIcon.color = btnFg
         }
+        pop()
+    }
+
+    /**
+     * The focused card grows a little ("pop") so its settings read better; the one before shrinks
+     * back. Its row is brought on screen, so turning the knob goes through the cards in order.
+     */
+    private fun pop() {
+        if (focusedIndex == poppedIndex) return
+        val previous = poppedIndex
+        poppedIndex = focusedIndex
+        progs.getOrNull(previous)?.card?.let { animatePop(it, 1f) }
+        val card = progs.getOrNull(focusedIndex)?.card ?: return
+        // Grows from its own row: the top row from its top edge, the last row from its bottom edge.
+        card.post {
+            card.pivotX = card.width / 2f
+            card.pivotY = card.height / 2f
+            animatePop(card, POP_SCALE)
+            val scroll = scrollView ?: return@post
+            val row = rowsView?.getChildAt(focusedIndex / 4) ?: return@post
+            val top = row.top - Ui.u(POP_ROOM)
+            val bottom = row.bottom + Ui.u(POP_ROOM) - scroll.height
+            if (scroll.scrollY > top) scroll.smoothScrollTo(0, top)
+            else if (scroll.scrollY < bottom) scroll.smoothScrollTo(0, minOf(top, bottom))
+        }
+    }
+
+    private fun animatePop(v: View, scale: Float) {
+        v.animate().cancel()
+        v.translationZ = if (scale > 1f) Ui.uf(12f) else 0f
+        v.animate().scaleX(scale).scaleY(scale).setDuration(160)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.6f)).start()
     }
 
     override fun onSnapshot(s: Snapshot) {
