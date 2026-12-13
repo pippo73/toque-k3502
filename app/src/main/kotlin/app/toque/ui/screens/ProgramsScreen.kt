@@ -111,7 +111,8 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
 
     private val isK3502 = RobotProfiles.active === RobotProfiles.K3502_PROFILE
 
-    private val progs = if (isK3502) k3502() else all.filter { RobotProfiles.active.capabilities.has(it.feature) }.let { shown ->
+    // K3502: in alphabetical order of the names in the chosen language.
+    private val progs = if (isK3502) k3502().sortedWith(compareBy(java.text.Collator.getInstance()) { it.name }) else all.filter { RobotProfiles.active.capabilities.has(it.feature) }.let { shown ->
         // Réglages › Cuisson › Programmes affichés (#130) ; le nettoyage reste là quand on l'ouvre pour lui.
         val hidden = a.prefs.hiddenPrograms
         val order = features(a.prefs.programOrder)
@@ -132,8 +133,8 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
 
     companion object {
         /** Enlarged card ("pop") and the room kept for it above and below the rows. */
-        private const val POP_SCALE = 1.08f
-        private const val POP_ROOM = 20
+        private const val POP_SCALE = 1.10f
+        private const val POP_ROOM = 24
         /** Programmes de l'écran, dans son ordre, pour le robot choisi (Réglages › Cuisson). */
         private val ORDER = listOf(
             Feature.KNEAD, Feature.STEAM, Feature.TOAST, Feature.YOGURT, Feature.CLEANING, Feature.MIXER,
@@ -245,7 +246,9 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
         if (many) {
             rows.addView(row, Ui.lp(Ui.MATCH, rowHeight(row)))
             // Room above and below for the enlarged card, which the scroll view would otherwise cut.
-            rows.setPadding(0, Ui.u(POP_ROOM), 0, Ui.u(POP_ROOM))
+            // Below, also the room of the cooking bar, which covers the bottom of the screen: the last
+            // row can still be scrolled above it.
+            rows.setPadding(0, Ui.u(POP_ROOM), 0, Ui.u(POP_ROOM) + Ui.u(app.toque.ui.MachineBar.HEIGHT_BIG))
             rows.clipChildren = false
             for (k in 0 until rows.childCount) (rows.getChildAt(k) as? android.view.ViewGroup)?.clipChildren = false
             val scroll = Ui.scroll(c, rows)
@@ -345,15 +348,22 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
         poppedIndex = focusedIndex
         progs.getOrNull(previous)?.card?.let { animatePop(it, 1f) }
         val card = progs.getOrNull(focusedIndex)?.card ?: return
-        // Grows from its own row: the top row from its top edge, the last row from its bottom edge.
+        // Grows inwards at the edges, so it is never cut: the first row downwards, the last upwards,
+        // the left column to the right and the right column to the left.
+        val col = focusedIndex % 4
+        val rowIndex = focusedIndex / 4
+        val lastRow = (progs.size - 1) / 4
         card.post {
-            card.pivotX = card.width / 2f
-            card.pivotY = card.height / 2f
+            card.pivotX = when (col) { 0 -> 0f; 3 -> card.width.toFloat(); else -> card.width / 2f }
+            card.pivotY = when (rowIndex) { 0 -> 0f; lastRow -> card.height.toFloat(); else -> card.height / 2f }
             animatePop(card, POP_SCALE)
             val scroll = scrollView ?: return@post
-            val row = rowsView?.getChildAt(focusedIndex / 4) ?: return@post
-            val top = row.top - Ui.u(POP_ROOM)
-            val bottom = row.bottom + Ui.u(POP_ROOM) - scroll.height
+            val row = rowsView?.getChildAt(rowIndex) ?: return@post
+            // The cooking bar covers the bottom of the scroll view while a program runs.
+            val covered = (a.machineBarSpace() - Ui.u(20)).coerceAtLeast(0)
+            val grow = (row.height * (POP_SCALE - 1f)).toInt()
+            val top = row.top - grow
+            val bottom = row.bottom + grow - (scroll.height - covered)
             if (scroll.scrollY > top) scroll.smoothScrollTo(0, top)
             else if (scroll.scrollY < bottom) scroll.smoothScrollTo(0, minOf(top, bottom))
         }

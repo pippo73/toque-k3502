@@ -384,13 +384,13 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val big = app.toque.core.robot.RobotProfiles.active === app.toque.core.robot.RobotProfiles.K3502_PROFILE
     private val btn = if (big) BIG_BUTTON else BUTTON
     private val radius = btn / 2f + INSET
-    private val chipSize = if (big) 22f else 16f
+    private val chipSize = if (big) 18f else 16f
     private val jobRow = Ui.horizontal(a)
     private val faultRow = Ui.horizontal(a)
     private val label = Ui.ellipsize(Ui.text(a, "", if (big) 26f else 20f, Ui.TEXT, Ui.MEDIUM))
     private val state = Ui.ellipsize(Ui.text(a, "", if (big) 20f else 16f, Ui.TEXT2))
     /** Rapetissé plutôt que coupé quand les pastilles prennent la place (libellés longs, trois pastilles). */
-    private val time = Ui.fitText(a, if (big) 64f else 40f, 24f, Ui.TEXT, Ui.LIGHT)
+    private val time = Ui.fitText(a, if (big) 52f else 40f, 24f, Ui.TEXT, Ui.LIGHT)
     private val progress = ProgressLine(a)
     private val chips = Ui.horizontal(a)
     private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, Ui.TEXT, size = chipSize)
@@ -442,7 +442,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         val left = Ui.vertical(a)
         left.addView(label)
         left.addView(state, Ui.lp(t = 4))
-        jobRow.addView(left, LinearLayout.LayoutParams(Ui.u(if (big) 230 else 210), Ui.WRAP))
+        jobRow.addView(left, LinearLayout.LayoutParams(Ui.u(if (big) 190 else 210), Ui.WRAP))
         val mid = Ui.vertical(a, Gravity.CENTER_HORIZONTAL)
         mid.addView(time, Ui.lp(Ui.WRAP, Ui.WRAP))
         mid.addView(progress, Ui.lp(Ui.MATCH, Ui.u(6), t = 6))
@@ -451,7 +451,8 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         chips.addView(tempChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         chips.addView(powerChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         chips.addView(dirChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-        jobRow.addView(chips)
+        // K3502: the chips go under the time, so the time keeps its width next to the big buttons.
+        if (big) mid.addView(chips, Ui.lp(Ui.WRAP, Ui.WRAP, t = 6)) else jobRow.addView(chips)
         pauseBtn = Ui.button(a, "", Ui.Style.SECONDARY, Icon.Kind.PAUSE, height = btn, textSize = if (big) 34f else 20f) { onPause() }
         stopBtn = Ui.button(a, "", Ui.Style.DANGER, Icon.Kind.STOP, height = btn, textSize = if (big) 38f else 20f) {
             a.machine.stop()
@@ -618,6 +619,8 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         const val RADIUS = BUTTON / 2f + INSET
         /** Hauteur de la barre affichée, espace du bas compris. */
         const val HEIGHT = BUTTON + 2 * INSET + BOTTOM_GAP
+        /** K3502: height of the taller bar, its gap below included. */
+        const val HEIGHT_BIG = BIG_BUTTON + 2 * INSET + BOTTOM_GAP
 
         /** La barre est affichée pour [s] : un programme (même terminé, jusqu'à « OK »), Turbo ou une alerte. */
         fun shownFor(s: Snapshot): Boolean = s.jobActive || s.turboActive || s.hasFault
