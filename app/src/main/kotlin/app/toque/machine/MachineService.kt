@@ -316,7 +316,8 @@ class MachineService : Service() {
                 val hot = data.getBoolean("hot")
                 val smartLevel = if (data.containsKey("smartLevel")) data.getInt("smartLevel") else null
                 val intensity = if (data.containsKey("heatIntensity")) data.getInt("heatIntensity") else null
-                l.post { c -> reply(to, id, c.adjust(speed, temp, dir, total, hot, smartLevel, intensity)) }
+                val exact = if (data.containsKey("exactCelsius")) data.getInt("exactCelsius") else null
+                l.post { c -> reply(to, id, c.adjust(speed, temp, dir, total, hot, smartLevel, intensity, exact)) }
             }
             Ipc.TURBO_DOWN -> {
                 val acc = try { Accessory.valueOf(data.getString("accessory") ?: "") } catch (_: Exception) { Accessory.BLADE }

@@ -53,7 +53,8 @@ class K3502IntensityTest {
 
     @Test fun manualSettingsFollowTheStockApp() {
         val limits = ManualLimits(temperaturesC = RobotProfiles.K3502_PROFILE.capabilities.temperaturesC,
-            heatIntensityFor = RobotProfiles.K3502_PROFILE.capabilities.heatIntensityFor)
+            heatIntensityFor = RobotProfiles.K3502_PROFILE.capabilities.heatIntensityFor,
+            exactCelsius = RobotProfiles.K3502_PROFILE.capabilities.exactCelsius)
         var s = ManualSettings(limits = limits).withCelsius(45)
         assertEquals(K3502.powerFor(45), s.heatIntensity)
         s = s.change(ManualSettings.CARD_INTENSITY, 1).settings

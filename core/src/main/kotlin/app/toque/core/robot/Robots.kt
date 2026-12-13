@@ -58,6 +58,11 @@ data class Capabilities(
      * Null: the robot has no such setting.
      */
     val heatIntensityFor: ((Int) -> Int)? = null,
+    /**
+     * The board takes any temperature to the degree (K3502): a manual setting outside Toque's table is
+     * sent as it is, its table level (the one just below) serving the safety rules only.
+     */
+    val exactCelsius: Boolean = false,
 ) {
     fun has(f: Feature): Boolean = f in features
 
@@ -202,7 +207,9 @@ object RobotProfiles {
         vendorHardwareService = "NoK3502HardwareService",
         capabilities = Capabilities(
             features = setOf(Feature.MANUAL, Feature.HEAT_NO_STIR),
-            temperaturesC = Mcc.TEMPERATURE_LEVELS.filter { it in 1..K3502.MAX_CELSIUS },
+            // To the degree, like the stock app.
+            temperaturesC = (K3502.MIN_CELSIUS..K3502.MAX_CELSIUS).toList(),
+            exactCelsius = true,
             reverse = false,
             // Manual: butterfly whisk up to speed 4, kneading blade up to 3, sauté blade up to 2.
             accessories = setOf(Accessory.BLADE, Accessory.WHISK, Accessory.KNEADER, Accessory.SAUTE),

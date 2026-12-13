@@ -49,7 +49,8 @@ class ManualScreen(
     // Le même départ que l'éditeur d'étape du téléphone (StepSettings.manualStart) : température de la
     // table juste en dessous, vitesse 0 seulement avec une température et si le robot le permet.
     private val manualLimits = ManualLimits(temperaturesC = caps.temperaturesC, heatNoStir = caps.has(Feature.HEAT_NO_STIR),
-        durationSteps = DurationSteps.of(a.prefs.durationSteps), heatIntensityFor = caps.heatIntensityFor)
+        durationSteps = DurationSteps.of(a.prefs.durationSteps), heatIntensityFor = caps.heatIntensityFor,
+        exactCelsius = caps.exactCelsius)
     /** K3502: a fourth card for the heating intensity ("power" in the stock app). */
     private val hasIntensity = caps.heatIntensityFor != null
     /** Pendant un yaourt suivi ici : sa durée maximale (12 h), sinon toucher un réglage le ramènerait à 99 min. */
@@ -197,7 +198,7 @@ class ManualScreen(
         val liveEdit = following && s.kind?.name == "MANUAL"
         if (liveEdit) {
             if (card == 0) timeEdited = true
-            if (set.tempLevel != old.tempLevel || set.smartLevel != old.smartLevel) touchedTemp = true
+            if (set.tempC != old.tempC) touchedTemp = true
             if (set.speed != old.speed) touchedSpeed = true
             if (set.heatIntensity != old.heatIntensity) touchedIntensity = true
             pendingEdit = true
@@ -273,16 +274,17 @@ class ManualScreen(
         if (sp == null && tl == null && rv == null && total == null && hi == null) return
         // Smart, 40 °C : le niveau de sa table part avec la température.
         val sl = if (tl != null) smartLevel else null
+        val ec = if (tl != null) set.exactC else null
         // L'instantané qui suivra la réponse porte le réglage : les cartes l'attendent encore un peu.
         ownTargetUntil = maxOf(ownTargetUntil, SystemClock.uptimeMillis() + 1_500)
-        a.machine.adjust(sp, tl, rv, total, s.hotBlendConfirmed, sl, hi) { v ->
+        a.machine.adjust(sp, tl, rv, total, s.hotBlendConfirmed, sl, hi, ec) { v ->
             if (!v.ok && v.has(SafetyPolicy.HOT_BLEND)) {
                 // La confirmation envoie le réglage demandé à l'ouverture de la fenêtre, quoi qu'il arrive entre-temps.
                 val shown = sp ?: a.snapshot.jobSpeed
                 val q = if (RobotProfiles.active.capabilities.measuresTemperature) tr("Le bol est à %d °C. Passer à la vitesse %d ?", a.snapshot.actualTempC, shown)
                     else tr("Ce robot ne mesure pas toujours la température du bol : Toque considère le contenu comme chaud. Passer à la vitesse %d ?", shown)
                 a.confirm(tr("Contenu chaud"), q, tr("Confirmer"), icon = Icon.Kind.THERMO) {
-                    a.machine.adjust(sp, tl, rv, total, true, sl, hi) { a.refusal(it) }
+                    a.machine.adjust(sp, tl, rv, total, true, sl, hi, ec) { a.refusal(it) }
                 }
                 resync()
             } else {

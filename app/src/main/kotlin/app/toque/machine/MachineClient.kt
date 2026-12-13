@@ -144,8 +144,11 @@ class MachineClient(private val context: Context) {
         sendRaw(Ipc.STANDBY, Bundle().apply { putBoolean("standby", enabled) }, null)
 
     fun adjust(speed: Int? = null, temp: Int? = null, reverse: Boolean? = null, totalMs: Long? = null,
-               hot: Boolean = false, smartLevel: Int? = null, heatIntensity: Int? = null, cb: (Verdict) -> Unit) {
+               hot: Boolean = false, smartLevel: Int? = null, heatIntensity: Int? = null, exactCelsius: Int? = null,
+               cb: (Verdict) -> Unit) {
         val b = Bundle()
+        // K3502: °C to the degree, with [temp].
+        exactCelsius?.let { b.putInt("exactCelsius", it) }
         heatIntensity?.let { b.putInt("heatIntensity", it) }
         speed?.let { b.putInt("speed", it) }
         temp?.let { b.putInt("temp", it) }

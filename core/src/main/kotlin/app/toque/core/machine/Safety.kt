@@ -52,6 +52,8 @@ data class Setting(
     val temperatureC: Int get() = when {
         program != null -> programCelsius ?: program.targetCelsius
         smartLevel != null -> Smart.celsiusForLevel(smartLevel)
+        // K3502, manual: exact °C (programCelsius without a program).
+        programCelsius != null -> programCelsius
         else -> Mcc.celsiusForLevel(temperatureLevel)
     }
     val isRest: Boolean get() = operation == Operation.STOP || operation == Operation.SLEEP
@@ -214,8 +216,12 @@ object SafetyPolicy {
         // Trame capturée : programme automatique (PROGRAM), étape de Malaxer (KNEAD) ou de Saisir (TOAST).
         if (if (p == null) kind == JobKind.PROGRAM else kind != kindOf(p)) v += Violation("program", tr("Programme incohérent"))
         val pc = setting.programCelsius
-        if (pc != null && (p == null || !p.allowsCelsius(pc)))
+        if (pc != null && p != null && !p.allowsCelsius(pc))
             v += Violation("program", tr("Température impossible pour ce programme"))
+        // Without a program: an exact manual temperature (K3502), its level the one just below.
+        if (pc != null && p == null && (kind != JobKind.MANUAL || sl != null || pc <= 0 ||
+                setting.temperatureLevel == 0 || Mcc.levelAtMost(pc) != setting.temperatureLevel))
+            v += Violation("temp_range", tr("Température hors table"))
         if (p != null && (setting.speed != p.speed || setting.direction != p.direction ||
                 setting.temperatureLevel != p.toqueLevelFor(pc ?: p.targetCelsius) || sl != null))
             v += Violation("program", tr("Réglage fixe pour ce programme"))
@@ -413,11 +419,14 @@ object Programs {
         smartLevel: Int? = null,
         /** K3502: heating intensity 1..10 chosen by hand; null = picked by the board's codec. */
         heatIntensity: Int? = null,
+        /** K3502: °C to the degree outside Toque's table; [temperatureLevel] is the level just below. */
+        exactCelsius: Int? = null,
     ) = JobSpec(
         kind = JobKind.MANUAL,
         label = label,
         phases = listOf(Phase(Setting(manualOperation(speed, temperatureLevel), speed, temperatureLevel, manualDirection(speed, direction),
-            smartLevel = smartLevel, heatIntensity = if (temperatureLevel > 0) heatIntensity else null), durationMs)),
+            smartLevel = smartLevel, heatIntensity = if (temperatureLevel > 0) heatIntensity else null,
+            programCelsius = if (temperatureLevel > 0) exactCelsius else null), durationMs)),
         totalMs = durationMs,
         cyclic = false,
         accessory = accessory,

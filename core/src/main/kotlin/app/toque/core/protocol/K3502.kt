@@ -81,6 +81,8 @@ object K3502 {
 
     /** Highest temperature the stock app offers (its config: maxTemp 120). */
     const val MAX_CELSIUS = 120
+    /** Lowest manual temperature offered: Toque's lowest level (the stock app recipes start at 38 °C). */
+    const val MIN_CELSIUS = 37
     /** Heating intensity ("power" in the stock app) set by hand, with heating only. */
     const val MIN_INTENSITY = 1
     const val MAX_INTENSITY = 10

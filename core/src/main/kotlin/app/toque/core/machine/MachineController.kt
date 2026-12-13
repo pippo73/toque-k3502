@@ -586,7 +586,9 @@ class MachineController(
                /** Smart, avec [temperatureLevel] : niveau de sa table (40 °C) ; null = celui de Toque. */
                smartLevel: Int? = null,
                /** K3502: heating intensity 1..10; null keeps the current one (dropped without heating). */
-               heatIntensity: Int? = null): Verdict {
+               heatIntensity: Int? = null,
+               /** K3502, with [temperatureLevel]: °C to the degree outside Toque's table; null = the level's. */
+               exactCelsius: Int? = null): Verdict {
         val now = clock.nowMs()
         val j = job ?: return Verdict.refuse("idle", tr("Aucun programme"))
         if (j.ended || j.state == JobState.STOPPING) return Verdict.refuse("state", tr("Programme terminé"))
@@ -600,11 +602,17 @@ class MachineController(
             temperatureLevel = newLevel,
             direction = Programs.manualDirection(newSpeed, direction ?: old.direction),
             smartLevel = if (temperatureLevel != null) smartLevel else old.smartLevel,
+            programCelsius = when {
+                newLevel == 0 -> null
+                temperatureLevel != null -> exactCelsius
+                else -> old.programCelsius
+            },
             // A new temperature without an intensity (from a phone) goes back to the board's own choice.
             heatIntensity = when {
                 newLevel == 0 -> null
                 heatIntensity != null -> heatIntensity
                 newLevel != old.temperatureLevel -> null
+                temperatureLevel != null && exactCelsius != old.programCelsius -> null
                 else -> old.heatIntensity
             },
         )
