@@ -82,7 +82,7 @@ class AdbWifiScreen(a: MainActivity) : Screen(a) {
         card.addView(where)
         root.addView(card, Ui.lp())
 
-        root.addView(Ui.text(c, Ui.guillemets(tr("Coupé par défaut et après chaque redémarrage du robot. À activer seulement sur le Wi-Fi de la maison : un ordinateur dont la clé ADB est enregistrée peut tout faire sur le robot, et un ordinateur inconnu fait apparaître « Autoriser le débogage USB ? » sur l'écran. Refusez si ce n'est pas le vôtre.")),
+        root.addView(Ui.text(c, Ui.guillemets(if (a.prefs.robot.keepNetworkAdb) tr("Sur ce robot, ADB par Wi-Fi reste toujours ouvert : sans root, Toque ne peut pas le couper. N'importe quel ordinateur du réseau peut tout faire sur le robot.") else tr("Coupé par défaut et après chaque redémarrage du robot. À activer seulement sur le Wi-Fi de la maison : un ordinateur dont la clé ADB est enregistrée peut tout faire sur le robot, et un ordinateur inconnu fait apparaître « Autoriser le débogage USB ? » sur l'écran. Refusez si ce n'est pas le vôtre.")),
             16f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }, Ui.lp(l = 8, t = 14, r = 8))
 
         focus = KnobFocus(watch, object : KnobFocus.Slots {
@@ -142,7 +142,8 @@ class AdbWifiScreen(a: MainActivity) : Screen(a) {
         val s = job.status
         val on = if (job.running) job.wanted else s?.enabled == true
         val port = s?.port ?: AdbWifi.DEFAULT_PORT
-        paintSwitch(on, enabled = !job.running && !job.checking)
+        // Without root (K3502) the state is read but cannot be changed from Toque.
+        paintSwitch(on, enabled = !job.running && !job.checking && s?.root != false)
         when {
             job.running -> setState(if (job.wanted) tr("Activation en cours…") else tr("Désactivation en cours…"), Ui.ACCENT_INK)
             s == null -> setState(tr("Vérification…"), Ui.TEXT2)

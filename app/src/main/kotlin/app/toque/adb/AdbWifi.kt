@@ -53,7 +53,21 @@ object AdbWifi {
         "cat /proc/net/tcp /proc/net/tcp6 2>/dev/null"
 
     /** Lit l'état réel d'`adbd`. Sans root, « coupé » : on ne peut pas le savoir, et rien n'est ouvert par Toque. */
-    fun query(): Status = remember(parseStatus(shell(REPORT, 10_000).out))
+    fun query(): Status {
+        val s = parseStatus(shell(REPORT, 10_000).out)
+        if (s.root) return remember(s)
+        // No root (K3502): the properties and the kernel TCP tables are readable by any app, so the state is still known;
+        // only changing it needs root.
+        return remember(parseStatus(plain(REPORT)))
+    }
+
+    /** [command] in a plain shell, as Toque's own user. */
+    private fun plain(command: String): String = try {
+        val p = ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start()
+        val out = p.inputStream.bufferedReader().readText()
+        p.waitFor()
+        out
+    } catch (_: Exception) { "" }
 
     /** Active ou coupe ADB par Wi-Fi et vérifie que c'est fait ; sinon [Failure], avec la cause. */
     fun setEnabled(enable: Boolean, log: Logbook? = null): Status {
@@ -140,12 +154,12 @@ object AdbWifi {
             }
             i = end + 1
         }
-        if (uid != "0") return Status(enabled = false, root = false)
+        if (uid == null) return Status(enabled = false, root = false)
         val wanted = (if (service.isEmpty()) persist else service).toIntOrNull() ?: -1
         val port = if (wanted in 1..65535) wanted else DEFAULT_PORT
         val tablesRead = tcpStart in 0 until n
         val enabled = if (tablesRead) hasListeningTcpPort(out, tcpStart, port) else adbd == "running" && wanted > 0
-        return Status(enabled, port, root = true)
+        return Status(enabled, port, root = uid == "0")
     }
 
     /**

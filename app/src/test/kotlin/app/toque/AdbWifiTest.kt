@@ -274,6 +274,8 @@ class AdbWifiTest {
         // Sans root.
         assertEquals(AdbWifi.Status(false, 5555, false), AdbWifi.parseStatus("U=2000\nS=\nP=\nA=\n$m\n"))
         assertEquals(AdbWifi.Status(false, 5555, false), AdbWifi.parseStatus(""))
+        // Without root but with readable tables (K3502): the state is known, still not changeable.
+        assertEquals(AdbWifi.Status(true, 5555, false), AdbWifi.parseStatus("U=10038\nS=\nP=5555\nA=running\n$m\n" + table(true)))
     }
 
     // ------------------------------------------------------------------ Réglages › Avancé

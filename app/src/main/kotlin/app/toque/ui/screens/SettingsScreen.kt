@@ -897,7 +897,8 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
             tr("Journal") to { a.push(LogScreen(a)) },
             tr("Paramètres Android") to { a.openAndroidSettings() },
             // Régler Magisk (ses notifications pendant la cuisine, par exemple) sans PC ; un nom propre, pas traduit.
-            "Magisk" to { a.openMagisk() },
+            // A robot without root (K3502) has no Magisk: its place goes to the Wi-Fi screen, the page does not grow.
+            if (a.prefs.robot.serialNeedsRoot) "Magisk" to { a.openMagisk() } else tr("Wi-Fi") to { a.push(WifiScreen(a)) },
             // ADB par Wi-Fi (#63) : à côté de la dernière case, la page ne grandit pas.
             adb to { a.push(AdbWifiScreen(a)) },
             tr("Revenir à l'appli d'origine") to { restoreVendor() },
