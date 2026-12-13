@@ -387,8 +387,19 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val chips = Ui.horizontal(a)
     private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, Ui.TEXT)
     private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, Ui.TEXT)
-    /** K3502: the heating intensity of the running step (1..10). */
-    private val powerChip = Ui.chip(a, "", Icon.Kind.FLAME, Ui.TEXT).apply { visibility = View.GONE }
+    /** K3502: the heating intensity of the running step (1..10), as a flame with the number on it. */
+    private val powerText = Ui.text(a, "", 15f, Ui.TEXT, Ui.MEDIUM).apply {
+        gravity = android.view.Gravity.CENTER
+        // The flame's body is in its lower half: the number sits there.
+        setPadding(0, Ui.u(9), 0, 0)
+    }
+    private val powerChip = android.widget.FrameLayout(a).apply {
+        background = Ui.round(Ui.SURFACE2, 40f)
+        setPadding(Ui.u(8), Ui.u(1), Ui.u(8), Ui.u(1))
+        addView(Icon(a, Icon.Kind.FLAME, Ui.ACCENT), Ui.flp(Ui.u(34), Ui.u(34), android.view.Gravity.CENTER))
+        addView(powerText, Ui.flp(Ui.u(34), Ui.u(34), android.view.Gravity.CENTER))
+        visibility = View.GONE
+    }
     private val dirChip = Ui.chip(a, tr("Inverse"), Icon.Kind.REVERSE, Ui.COOL)
     private val pauseBtn: LinearLayout
     /** Vapeur : passer le préchauffage, visible seulement pendant celui-ci. */
@@ -538,7 +549,8 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         Ui.setText(Ui.chipText(tempChip), "${s.jobTempC} °C")
         val powerVis = if (s.jobTempLevel > 0 && s.jobHeatIntensity > 0) View.VISIBLE else View.GONE
         if (powerChip.visibility != powerVis) powerChip.visibility = powerVis
-        Ui.setText(Ui.chipText(powerChip), tr("Intensité %d", s.jobHeatIntensity))
+        Ui.setText(powerText, s.jobHeatIntensity.toString())
+        powerChip.contentDescription = tr("Intensité %d", s.jobHeatIntensity)
         val dirVis = if (s.jobReverse && s.jobKind == "MANUAL") View.VISIBLE else View.GONE
         if (dirChip.visibility != dirVis) dirChip.visibility = dirVis
         val ended = st == JobState.FINISHED || st == JobState.ABORTED
