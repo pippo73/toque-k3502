@@ -232,6 +232,7 @@ class K3502ProtocolTest {
         assertEquals(1564, weight.weight)
         val start = ticks(c, 1, 1, 0)[0]
         assertEquals(Mcc.hex(K3502.scale(false)), start[0])
+        assertEquals(Mcc.hex(K3502.run(K3502.RUN_RESET)), start[1])
     }
 
     @Test fun leavingTheScaleScreenClosesTheScaleAndHidesTheOldWeight() {
@@ -243,7 +244,7 @@ class K3502ProtocolTest {
         assertEquals(1564, c.decodeRx(h("A5 5A 09 04 01 00 06 1C 2F")).weight)
         c.leaveScale()
         val leave = frames(c.encodeTx(Operation.STOP, 0, 0, Direction.CLOCKWISE, false, 0, null, null, null))
-        assertEquals(listOf(Mcc.hex(K3502.scale(false))), leave)
+        assertEquals(listOf(Mcc.hex(K3502.scale(false)), Mcc.hex(K3502.run(K3502.RUN_RESET))), leave)
         val after = c.decodeRx(status(K3502.STATE_IDLE))
         assertEquals(0, after.weight)
         assertEquals(app.toque.core.protocol.SCALE_CLOSED, after.scaleState)

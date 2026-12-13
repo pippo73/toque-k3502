@@ -473,7 +473,9 @@ class K3502Codec(
                 out.add(K3502.scale(true))
                 scaleOpen = true
             } else if (leaveScalePending && scaleOpen) {
+                // Like the stock app: leave the scale, then reset, or the next start lags 2-3 s.
                 out.add(K3502.scale(false))
+                out.add(K3502.run(K3502.RUN_RESET))
                 scaleOpen = false
                 lastWeight = null
             }
@@ -488,6 +490,7 @@ class K3502Codec(
         if (scaleOpen) {
             // The base reports weights instead of its status while the scale is open.
             out.add(K3502.scale(false))
+            out.add(K3502.run(K3502.RUN_RESET))
             scaleOpen = false
             lastWeight = null
         }
