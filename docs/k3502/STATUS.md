@@ -71,37 +71,11 @@ In phases, each one only after the previous:
 With an empty bowl the temperature overshoots the target (43 °C set, 59 °C read): the stock app does the
 same, it is the base's own regulation.
 
-## Install
+## Install and back to the stock app
 
-You need a PC or another device on the same network as the robot. Without the commands switch file Toque
-stays read-only.
-
-```
-adb connect <robot-ip>:5555
-adb install -r app-debug.apk
-adb shell pm grant app.toque android.permission.ACCESS_COARSE_LOCATION
-adb shell pm grant app.toque android.permission.WRITE_SECURE_SETTINGS
-adb shell appops set app.toque SYSTEM_ALERT_WINDOW allow
-# enable commands to the base (without this file Toque only reads)
-adb shell "mkdir -p /sdcard/Android/data/app.toque/files && touch /sdcard/Android/data/app.toque/files/toque-k3502-commands"
-# Toque as home screen, stock app disabled (reversible)
-adb shell pm disable-user com.kitchenidea.k31
-adb shell su 0 cmd package set-home-activity app.toque/.ui.MainActivity
-```
-
-If a recent `adb` does not connect, [`tools/k3502/miniadb.py`](../../tools/k3502/miniadb.py) and
-`minipush.py` do the same with Python. The robot's adb accepts **one client at a time**: never open two
-connections together.
-
-## Back to the stock app
-
-```
-adb shell pm enable com.kitchenidea.k31
-adb shell su 0 cmd package set-home-activity com.kitchenidea.k31/com.kitchenidea.apk.ui.GuidActivity
-adb shell am force-stop app.toque
-adb shell pm disable-user app.toque
-adb shell am start -n com.kitchenidea.k31/com.kitchenidea.apk.ui.GuidActivity
-```
+See [INSTALL.md](INSTALL.md): [`tools/k3502/install.py`](../../tools/k3502/install.py) checks the robot,
+installs Toque (read-only first, then as home screen) and can put the stock app back. Tested on one robot
+only.
 
 ## Safety rules followed
 

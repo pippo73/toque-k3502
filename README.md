@@ -45,12 +45,14 @@ trusted or isolated network. This is also how Toque gets installed: there is no 
 
 ## Documentation
 
+- [docs/k3502/INSTALL.md](docs/k3502/INSTALL.md): how to install, with `tools/k3502/install.py`
+  (tested on one robot only, never connected to the internet or Tuya).
 - [docs/k3502/STATUS.md](docs/k3502/STATUS.md): what was done, the differences from Toque, how to install
   and how to go back to the stock app.
 - [docs/k3502/PROTOCOL.md](docs/k3502/PROTOCOL.md): the serial protocol between the screen and the base
   (`/dev/ttyS1`, 9600 baud), reverse-engineered from the stock app and real captures.
 - [docs/k3502/FEATURES.md](docs/k3502/FEATURES.md): the stock app's screens and functions.
-- [tools/k3502](tools/k3502): `miniadb.py` and `minipush.py` (a minimal ADB client, for when recent
+- [tools/k3502](tools/k3502): `install.py`, `miniadb.py` and `minipush.py` (a minimal ADB client, for when recent
   `adb` versions fail with this robot) and `extract_frames.py`.
 
 Toque's own documentation is unchanged: [README.toque.md](README.toque.md).
