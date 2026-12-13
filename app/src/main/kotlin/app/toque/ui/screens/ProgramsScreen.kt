@@ -372,6 +372,9 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
     private fun animatePop(v: View, scale: Float) {
         v.animate().cancel()
         v.translationZ = if (scale > 1f) Ui.uf(12f) else 0f
+        // Rows are separate views and the next one is drawn later: the card's row is raised too,
+        // or the row below covers the bottom of the enlarged card.
+        (v.parent as? View)?.translationZ = if (scale > 1f) Ui.uf(12f) else 0f
         v.animate().scaleX(scale).scaleY(scale).setDuration(160)
             .setInterpolator(android.view.animation.OvershootInterpolator(1.6f)).start()
     }
