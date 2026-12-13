@@ -1180,5 +1180,13 @@
   "C'est le réseau utilisé en ce moment : connectez-vous d'abord à un autre.": "To sieć używana w tej chwili: najpierw połącz się z inną.",
   "Ce réseau a été enregistré par Android : Toque ne peut pas l'oublier.": "Tę sieć zapisał Android: Toque nie może jej zapomnieć.",
   "%s oublié": "Zapomniano %s",
-  "Sur ce robot, ADB par Wi-Fi reste toujours ouvert : sans root, Toque ne peut pas le couper. N'importe quel ordinateur du réseau peut tout faire sur le robot.": "Na tym robocie ADB przez Wi-Fi jest zawsze otwarte: bez roota Toque nie może go wyłączyć. Każdy komputer w sieci może zrobić na robocie wszystko."
+  "Sur ce robot, ADB par Wi-Fi reste toujours ouvert : sans root, Toque ne peut pas le couper. N'importe quel ordinateur du réseau peut tout faire sur le robot.": "Na tym robocie ADB przez Wi-Fi jest zawsze otwarte: bez roota Toque nie może go wyłączyć. Każdy komputer w sieci może zrobić na robocie wszystko.",
+  "Pilote le vrai moteur par le port série. L'appli d'origine est coupée du moteur (réversible).": "Steruje prawdziwym silnikiem przez port szeregowy. Oryginalna aplikacja zostaje odłączona od silnika (odwracalne).",
+  "Serveur de l'heure": "Serwer czasu",
+  "par défaut d'Android": "domyślny Androida",
+  "Par exemple pool.ntp.org. Vide : le serveur d'Android.": "Na przykład pool.ntp.org. Puste: serwer Androida.",
+  "Pour le changer, Toque a besoin d'une autorisation à accorder une fois par ADB : %s": "Aby go zmienić, Toque potrzebuje uprawnienia nadanego raz przez ADB: %s",
+  "Adresse de serveur non valable : %s": "Nieprawidłowy adres serwera: %s",
+  "Autorisation manquante : %s": "Brak uprawnienia: %s",
+  "Serveur de l'heure : %s": "Serwer czasu: %s"
 }

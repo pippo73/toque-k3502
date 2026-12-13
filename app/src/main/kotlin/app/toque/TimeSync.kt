@@ -65,7 +65,16 @@ class TimeSync(private val context: Context, private val prefs: Prefs, private v
             zone = wanted.takeIf { it in available } ?: return Result(false, current(), tr("Fuseau horaire inconnu : %s", wanted))
         }
         val z = zone!!
-        if (!RootShell.available()) return Result(false, current(), tr("Accès root nécessaire pour régler l'heure du robot."))
+        if (!RootShell.available()) {
+            // Without root (K3502) only network time can be asked for again, with the adb-granted permission;
+            // the time zone stays the one set on the robot.
+            if (NtpServer.resync(context)) {
+                Thread.sleep(4_000)
+                if (!plausible()) return Result(false, current(), tr("Heure pas encore réglée : en attente du réseau."))
+                return Result(true, current(), tr("Il est %s (%s)", clock(), current()))
+            }
+            return Result(false, current(), tr("Accès root nécessaire pour régler l'heure du robot."))
+        }
 
         // Heure réseau d'Android (NTP), au cas où elle aurait été désactivée.
         RootShell.run("settings put global auto_time 1")

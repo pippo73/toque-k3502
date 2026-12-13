@@ -793,6 +793,46 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
         p.addView(setting(timeText, Ui.button(c, tr("Mettre à l'heure"), Ui.Style.SECONDARY, Icon.Kind.SYNC, height = 52, textSize = 18f) { setClock() }),
             Ui.lp(t = 8, b = 8))
         refreshTime()
+        // Only where the root clock setting cannot work (K3502): elsewhere the page must still fit without scrolling.
+        if (!a.prefs.robot.serialNeedsRoot) ntpRow(p)
+    }
+
+    /** The network time server: a field and « Appliquer »; without the adb-granted permission, how to get it. */
+    private fun ntpRow(p: LinearLayout) {
+        line(p)
+        val names = Ui.vertical(c)
+        names.addView(Ui.text(c, tr("Serveur de l'heure"), 18f, Ui.TEXT))
+        val field = EditText(c).apply {
+            setText(app.toque.NtpServer.get(a).orEmpty())
+            hint = tr("par défaut d'Android")
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(18f))
+            setTextColor(Ui.TEXT)
+            setHintTextColor(Ui.TEXT3)
+            setSingleLine()
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_ACTION_DONE
+            typeface = Ui.REGULAR
+            background = Ui.round(Ui.SURFACE2, 16f, Ui.STROKE, 1f)
+            setPadding(Ui.u(14), 0, Ui.u(14), 0)
+        }
+        names.addView(field, Ui.lp(Ui.MATCH, Ui.u(52), t = 6))
+        val note = hint(if (app.toque.NtpServer.canWrite(a)) tr("Par exemple pool.ntp.org. Vide : le serveur d'Android.")
+            else tr("Pour le changer, Toque a besoin d'une autorisation à accorder une fois par ADB : %s", app.toque.NtpServer.GRANT))
+        names.addView(note, Ui.lp(t = 4))
+        val apply = Ui.button(c, tr("Appliquer"), Ui.Style.SECONDARY, Icon.Kind.CHECK, height = 52, textSize = 18f) {
+            a.hideKeyboard()
+            val host = field.text.toString().trim()
+            when {
+                host.isNotEmpty() && !app.toque.NtpServer.valid(host) -> a.toast(tr("Adresse de serveur non valable : %s", host), Ui.WARN)
+                !app.toque.NtpServer.set(a, host) -> a.toast(tr("Autorisation manquante : %s", app.toque.NtpServer.GRANT), Ui.WARN)
+                else -> {
+                    a.toast(tr("Serveur de l'heure : %s", host.ifEmpty { tr("par défaut d'Android") }), Ui.OK)
+                    view.postDelayed({ refreshTime() }, 5_000)
+                }
+            }
+        }
+        field.setOnEditorActionListener { _, _, _ -> apply.performClick(); true }
+        p.addView(setting(names, apply), Ui.lp(t = 8, b = 8))
     }
 
     /**
@@ -1143,7 +1183,8 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
         linkText.text = when (mode) {
             Prefs.Mode.DEMO -> tr("Base moteur simulée : pour essayer l'appli sur n'importe quel appareil Android.")
             Prefs.Mode.TWIN -> tr("Jumeau numérique du SDK lancé sur un PC (tools/twin.py). Avec « adb reverse tcp:8765 tcp:8765 », gardez 127.0.0.1.")
-            Prefs.Mode.HARDWARE -> tr("Pilote le vrai moteur par le port série. Exige le root. L'appli d'origine est coupée du moteur (réversible).")
+            Prefs.Mode.HARDWARE -> if (a.prefs.robot.serialNeedsRoot) tr("Pilote le vrai moteur par le port série. Exige le root. L'appli d'origine est coupée du moteur (réversible).")
+                else tr("Pilote le vrai moteur par le port série. L'appli d'origine est coupée du moteur (réversible).")
         }
     }
 

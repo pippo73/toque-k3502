@@ -1180,5 +1180,13 @@
   "C'est le réseau utilisé en ce moment : connectez-vous d'abord à un autre.": "This is the network in use right now: connect to another one first.",
   "Ce réseau a été enregistré par Android : Toque ne peut pas l'oublier.": "This network was saved by Android: Toque cannot forget it.",
   "%s oublié": "%s forgotten",
-  "Sur ce robot, ADB par Wi-Fi reste toujours ouvert : sans root, Toque ne peut pas le couper. N'importe quel ordinateur du réseau peut tout faire sur le robot.": "On this robot ADB over Wi-Fi always stays open: without root, Toque cannot turn it off. Any computer on the network can do anything on the robot."
+  "Sur ce robot, ADB par Wi-Fi reste toujours ouvert : sans root, Toque ne peut pas le couper. N'importe quel ordinateur du réseau peut tout faire sur le robot.": "On this robot ADB over Wi-Fi always stays open: without root, Toque cannot turn it off. Any computer on the network can do anything on the robot.",
+  "Pilote le vrai moteur par le port série. L'appli d'origine est coupée du moteur (réversible).": "Drives the real motor through the serial port. The stock app is cut off from the motor (reversible).",
+  "Serveur de l'heure": "Time server",
+  "par défaut d'Android": "Android default",
+  "Par exemple pool.ntp.org. Vide : le serveur d'Android.": "For example pool.ntp.org. Empty: Android's server.",
+  "Pour le changer, Toque a besoin d'une autorisation à accorder une fois par ADB : %s": "To change it, Toque needs a permission granted once over ADB: %s",
+  "Adresse de serveur non valable : %s": "Invalid server address: %s",
+  "Autorisation manquante : %s": "Missing permission: %s",
+  "Serveur de l'heure : %s": "Time server: %s"
 }

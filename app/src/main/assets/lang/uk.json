@@ -1180,5 +1180,13 @@
   "C'est le réseau utilisé en ce moment : connectez-vous d'abord à un autre.": "Це мережа, яка використовується зараз: спершу підключіться до іншої.",
   "Ce réseau a été enregistré par Android : Toque ne peut pas l'oublier.": "Цю мережу зберіг Android: Toque не може її забути.",
   "%s oublié": "%s забуто",
-  "Sur ce robot, ADB par Wi-Fi reste toujours ouvert : sans root, Toque ne peut pas le couper. N'importe quel ordinateur du réseau peut tout faire sur le robot.": "На цьому роботі ADB через Wi-Fi завжди відкритий: без root Toque не може його вимкнути. Будь-який комп'ютер у мережі може робити на роботі що завгодно."
+  "Sur ce robot, ADB par Wi-Fi reste toujours ouvert : sans root, Toque ne peut pas le couper. N'importe quel ordinateur du réseau peut tout faire sur le robot.": "На цьому роботі ADB через Wi-Fi завжди відкритий: без root Toque не може його вимкнути. Будь-який комп'ютер у мережі може робити на роботі що завгодно.",
+  "Pilote le vrai moteur par le port série. L'appli d'origine est coupée du moteur (réversible).": "Керує справжнім мотором через послідовний порт. Оригінальний застосунок від'єднується від мотора (оборотно).",
+  "Serveur de l'heure": "Сервер часу",
+  "par défaut d'Android": "типовий для Android",
+  "Par exemple pool.ntp.org. Vide : le serveur d'Android.": "Наприклад pool.ntp.org. Порожньо: сервер Android.",
+  "Pour le changer, Toque a besoin d'une autorisation à accorder une fois par ADB : %s": "Щоб змінити його, Toque потрібен дозвіл, який надається один раз через ADB: %s",
+  "Adresse de serveur non valable : %s": "Неправильна адреса сервера: %s",
+  "Autorisation manquante : %s": "Бракує дозволу: %s",
+  "Serveur de l'heure : %s": "Сервер часу: %s"
 }
