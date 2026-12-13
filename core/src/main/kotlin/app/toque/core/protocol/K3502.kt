@@ -72,12 +72,15 @@ object K3502 {
      * real robot start that way). Creating it allows commands; removing it stops them, and the base
      * then stops by itself within ~10 s for lack of heartbeat.
      */
-    const val COMMANDS_FLAG = "/sdcard/toque-k3502-comandi"
+    const val COMMANDS_FLAG = "/sdcard/toque-k3502-commands"
     /** Same switch in Toque's own external folder: readable without the storage permission. */
-    const val COMMANDS_FLAG_APP = "/sdcard/Android/data/app.toque/files/toque-k3502-comandi"
-    /** True when either switch file exists. */
+    const val COMMANDS_FLAG_APP = "/sdcard/Android/data/app.toque/files/toque-k3502-commands"
+    /** Earlier name of the switch file, still honoured so that robots set up with it keep working. */
+    private val LEGACY_FLAGS = listOf(
+        "/sdcard/Android/data/app.toque/files/toque-k3502-comandi", "/sdcard/toque-k3502-comandi")
+    /** True when any switch file exists. */
     fun commandsSwitchOn(): Boolean =
-        listOf(COMMANDS_FLAG_APP, COMMANDS_FLAG).any { try { java.io.File(it).exists() } catch (_: SecurityException) { false } }
+        (listOf(COMMANDS_FLAG_APP, COMMANDS_FLAG) + LEGACY_FLAGS).any { try { java.io.File(it).exists() } catch (_: SecurityException) { false } }
 
     /** Highest temperature the stock app offers (its config: maxTemp 120). */
     const val MAX_CELSIUS = 120

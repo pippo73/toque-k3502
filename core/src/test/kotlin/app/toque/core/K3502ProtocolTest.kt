@@ -31,8 +31,8 @@ class K3502ProtocolTest {
 
     companion object {
         val CAPTURES = listOf(
-            "01-manuale-v1-40C-pausa", "02-velocita-bilancia-programma-coperchio", "03-battito-mancante-E19",
-            "04-programma-tre-passaggi", "05-avvio", "06-seriale-app-ferma-E19",
+            "01-manual-speed1-40C-pause", "02-speed-scale-program-lid", "03-missing-heartbeat-E19",
+            "04-three-step-program", "05-startup", "06-serial-app-frozen-E19",
         )
 
         fun capture(name: String): List<Row> =
@@ -118,7 +118,7 @@ class K3502ProtocolTest {
         assertEquals(0, K3502.speedByte(0))
         // The base stopped by itself ~9 s after the stock app was frozen (one status a second);
         // the app, unfrozen, then paused it.
-        val passive = capture("06-seriale-app-ferma-E19").map { K3502.decodeStatus(it.raw) }
+        val passive = capture("06-serial-app-frozen-E19").map { K3502.decodeStatus(it.raw) }
         val firstError = passive.indexOfFirst { it.error != 0 }
         assertEquals(9, firstError)
         assertTrue(passive.take(firstError).all { it.state == K3502.STATE_RUNNING })
