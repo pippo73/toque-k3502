@@ -387,6 +387,8 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val chips = Ui.horizontal(a)
     private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, Ui.TEXT)
     private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, Ui.TEXT)
+    /** K3502: the heating intensity of the running step (1..10). */
+    private val powerChip = Ui.chip(a, "", Icon.Kind.FLAME, Ui.TEXT).apply { visibility = View.GONE }
     private val dirChip = Ui.chip(a, tr("Inverse"), Icon.Kind.REVERSE, Ui.COOL)
     private val pauseBtn: LinearLayout
     /** Vapeur : passer le préchauffage, visible seulement pendant celui-ci. */
@@ -427,6 +429,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         jobRow.addView(mid, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(10); rightMargin = Ui.u(16) })
         chips.addView(speedChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         chips.addView(tempChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
+        chips.addView(powerChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         chips.addView(dirChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         jobRow.addView(chips)
         pauseBtn = Ui.button(a, "", Ui.Style.SECONDARY, Icon.Kind.PAUSE, height = BUTTON) { onPause() }
@@ -533,6 +536,9 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         if (tempChip.visibility != tempVis) tempChip.visibility = tempVis
         // °C exacts du programme (40 °C et programmes du Smart compris), pas le niveau de Toque juste en dessous.
         Ui.setText(Ui.chipText(tempChip), "${s.jobTempC} °C")
+        val powerVis = if (s.jobTempLevel > 0 && s.jobHeatIntensity > 0) View.VISIBLE else View.GONE
+        if (powerChip.visibility != powerVis) powerChip.visibility = powerVis
+        Ui.setText(Ui.chipText(powerChip), tr("Intensité %d", s.jobHeatIntensity))
         val dirVis = if (s.jobReverse && s.jobKind == "MANUAL") View.VISIBLE else View.GONE
         if (dirChip.visibility != dirVis) dirChip.visibility = dirVis
         val ended = st == JobState.FINISHED || st == JobState.ABORTED
