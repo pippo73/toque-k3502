@@ -246,6 +246,9 @@ class MachineController(
         var endNoted = false
         /** Sens de la dernière phase où la lame tournait (changement de sens à travers un repos). */
         var lastMovingDir: Direction? = null
+        /** [Phase.untilBoil]: temperature (°C) the water has held since [boilSinceMs]; null below 90 °C. */
+        var boilRefC: Int? = null
+        var boilSinceMs = 0L
 
         val phase: Phase get() = spec.phases[phaseIndex]
         val active: Boolean get() = state == JobState.STARTING || state == JobState.RUNNING || state == JobState.PAUSED
@@ -796,6 +799,15 @@ class MachineController(
                     j.barrier = Barrier(seq, now)
                     return
                 }
+                if (ws == null && j.phase.untilBelowC != null && j.phaseElapsed >= j.phase.durationMs &&
+                    !temperatureReached(j, now)) {
+                    // Not cool enough to blend: stop rather than go on to the next (blending) phase.
+                    j.state = JobState.ABORTED
+                    noteEnd(j)
+                    j.endReason = tr("Le contenu n'a pas refroidi : programme arrêté avant de mixer")
+                    emit(EventType.JOB_ABORTED, j.endReason)
+                    return
+                }
                 if (ws == null && (j.phaseElapsed >= j.phase.durationMs || temperatureReached(j, now))) advancePhase(j, now)
             }
             JobState.STOPPING -> {
@@ -839,6 +851,7 @@ class MachineController(
     /** Minuterie de la phase qui commence (temps restant ou valeur fixe), et premier échantillon attendu. */
     private fun startPhaseTimer(j: ActiveJob) {
         j.phaseSeq = seq
+        j.boilRefC = null
         j.phase.setting.let { if (!it.isRest && it.speed > 0) j.lastMovingDir = it.direction }
         j.timerS = when (val t = j.phase.timer) {
             PhaseTimer.Total -> ((j.spec.totalMs + 999) / 1000).toInt()
@@ -858,12 +871,26 @@ class MachineController(
     private fun temperatureReached(j: ActiveJob, now: Long): Boolean {
         val p = j.phase
         val c = p.untilMeasuredC
-        if (!p.untilTemperature && c == null) return false
+        if (!p.untilTemperature && c == null && !p.untilBoil && p.untilBelowC == null) return false
         val t = latest ?: return false
         if (seq <= j.phaseSeq || !fresh(now)) return false
         if (c != null) return codec.temperatureReliable && t.actualTemperature >= c
+        p.untilBelowC?.let { return codec.temperatureReliable && t.actualTemperature <= it }
+        if (p.untilBoil) return codec.temperatureReliable && boiling(j, t.actualTemperature, now)
         val level = p.setting.program?.level ?: return false
         return t.aboveTargetTemperature && t.targetTemperatureLevel == level
+    }
+
+    /**
+     * The stock app's BoilMonitor: boiling at 100 °C, or above 90 °C once the temperature has stayed
+     * within 1 °C of the same value for [BOIL_STEADY_MS] (water boils below 100 °C at altitude).
+     */
+    private fun boiling(j: ActiveJob, c: Int, now: Long): Boolean {
+        if (c >= 100) return true
+        if (c <= 90) { j.boilRefC = null; return false }
+        val ref = j.boilRefC
+        if (ref == null || c < ref - 1 || c > ref + 1) { j.boilRefC = c; j.boilSinceMs = now; return false }
+        return now - j.boilSinceMs >= BOIL_STEADY_MS
     }
 
     /**
@@ -979,6 +1006,8 @@ class MachineController(
         const val KNEAD_COUNTS_MS = 30_000L
         /** Attente après arrêt quand la base n'a jamais mesuré de régime lame (comme le Smart). */
         const val NO_RPM_STOP_SETTLE_MS = 2_000L
+        /** [Phase.untilBoil]: how long the temperature must hold above 90 °C to count as boiling. */
+        const val BOIL_STEADY_MS = 60_000L
     }
 
     fun snapshot(): Snapshot {
@@ -989,7 +1018,10 @@ class MachineController(
             val r = (j.spec.totalMs - j.totalElapsed).coerceAtLeast(0)
             // Programme à étapes non cyclique : il finit avec sa dernière étape (préchauffe du
             // nettoyage long finie tôt, par exemple).
-            if (j.spec.capturedSteps && !j.spec.cyclic) minOf(r,
+            // K3502 program: the timed cooking left; a wait for a temperature has no known end.
+            if (j.spec.robotProgram) (if (j.phase.waitsForTemperature) 0L else (j.phase.durationMs - j.phaseElapsed).coerceAtLeast(0)) +
+                j.spec.phases.drop(j.phaseIndex + 1).filter { !it.waitsForTemperature }.sumOf { it.durationMs }
+            else if (j.spec.capturedSteps && !j.spec.cyclic) minOf(r,
                 (j.phase.durationMs - j.phaseElapsed).coerceAtLeast(0) +
                     j.spec.phases.drop(j.phaseIndex + 1).sumOf { minOf(it.durationMs, j.spec.totalMs) })
             else r

@@ -27,6 +27,8 @@ class K3502SimBoard(private val clock: FakeClock) {
     var power = 0
     var error = 0
     var lidOpen = false
+    /** Bowl temperature the base reports (°C). */
+    var actualC = 31
     var lastHeartbeatMs = 0L
     private var nextStatusMs = 0L
     val received = ArrayList<ByteArray>()
@@ -53,7 +55,7 @@ class K3502SimBoard(private val clock: FakeClock) {
         }
         if (clock.now < nextStatusMs) return emptyList()
         nextStatusMs = clock.now + 1_000
-        return listOf(K3502ProtocolTest.status(state, speedByte, celsius, power, error, locked = if (lidOpen) 0 else 1))
+        return listOf(K3502ProtocolTest.status(state, speedByte, celsius, power, error, locked = if (lidOpen) 0 else 1, actualC = actualC))
     }
 
     val running: Boolean get() = state == K3502.STATE_RUNNING

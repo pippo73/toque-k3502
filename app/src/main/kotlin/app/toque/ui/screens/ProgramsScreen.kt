@@ -8,6 +8,7 @@ import android.widget.TextView
 import app.toque.core.i18n.tr
 import app.toque.core.machine.JobKind
 import app.toque.core.machine.JobSpec
+import app.toque.core.machine.K3502Programs
 import app.toque.core.machine.Limits
 import app.toque.core.machine.Programs
 import app.toque.core.machine.Snapshot
@@ -33,11 +34,19 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
         var seconds: Int, val min: Int, val max: Int, val step: Int,
         /** Température réglable (programmes du Smart à température exacte) : valeur, bornes ; 0 sinon. */
         var celsius: Int = 0, val minC: Int = 0, val maxC: Int = 0,
+        /** K3502: one of the stock app's basic functions; its adjustable values come from the lists below. */
+        val k3502: K3502Programs.Program? = null,
+        /** K3502: temperatures (°C, 0 = no heat), speeds and intensities to choose from; null: fixed. */
+        val tempChoices: List<Int>? = null,
+        var speed: Int = 0, val speedChoices: List<Int>? = null,
+        var power: Int = 0, val powerChoices: List<Int>? = null,
         val make: (Long, Int) -> JobSpec,
     ) {
         lateinit var value: TextView
         lateinit var unit: TextView
         var temp: TextView? = null
+        var speedText: TextView? = null
+        var powerText: TextView? = null
         lateinit var card: LinearLayout
         lateinit var start: View
         lateinit var minusIcon: Icon
@@ -79,7 +88,30 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
             Programs.smartNettoyageLong(Feature.LONG_CLEAN.label)
         },
     )
-    private val progs = all.filter { RobotProfiles.active.capabilities.has(it.feature) }.let { shown ->
+    /** K3502: the 18 basic functions of the stock app, with what it lets the user change. */
+    private fun k3502(): List<Prog> = K3502Programs.ALL.map { k ->
+        val st = k.steps[0]
+        val adj = k.adjust
+        val icon = when {
+            k.steps.any { it.kind == K3502Programs.StepKind.BOIL } -> Icon.Kind.POT
+            st.celsius == 0 && st.speed >= 5 -> Icon.Kind.SPEED
+            st.speed == 0 && st.celsius >= 100 -> Icon.Kind.STEAM
+            st.celsius > 0 -> Icon.Kind.THERMO
+            else -> Icon.Kind.KNEAD
+        }
+        val span = adj?.let { it.maxSeconds - it.minSeconds } ?: 0
+        Prog(Feature.MANUAL, icon, k.name, k.text,
+            if (adj != null) st.seconds else k.timedSeconds, adj?.minSeconds ?: k.timedSeconds, adj?.maxSeconds ?: k.timedSeconds,
+            when { span <= 300 -> 10; span <= 3600 -> 60; else -> 900 },
+            celsius = st.celsius, make = { _, _ -> K3502Programs.job(k) }, k3502 = k,
+            tempChoices = adj?.celsius?.let { K3502Programs.celsiusChoices(it) },
+            speed = st.speed, speedChoices = adj?.speeds?.toList(),
+            power = st.power, powerChoices = adj?.powers?.toList())
+    }
+
+    private val isK3502 = RobotProfiles.active === RobotProfiles.K3502_PROFILE
+
+    private val progs = if (isK3502) k3502() else all.filter { RobotProfiles.active.capabilities.has(it.feature) }.let { shown ->
         // Réglages › Cuisson › Programmes affichés (#130) ; le nettoyage reste là quand on l'ouvre pour lui.
         val hidden = a.prefs.hiddenPrograms
         val order = features(a.prefs.programOrder)
@@ -173,20 +205,25 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
             p.plusIcon = plusBtn.getChildAt(0) as Icon
             dur.addView(plusBtn, Ui.lp(Ui.u(56), Ui.WRAP))
             card.addView(dur, Ui.lp(t = 10))
-            if (p.maxC > p.minC) {
-                // Température exacte (sous-vide, mijoter, fermenter), dans les bornes de l'appli d'origine.
+            // A small row with − value +, for the temperature, the speed and the intensity.
+            fun stepper(onBump: (Int) -> Unit): TextView {
                 val t = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-                t.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 48) { selected = i; focusedIndex = i; editing = true; bumpTemp(p, -1) }
+                t.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 48) { selected = i; focusedIndex = i; editing = true; onBump(-1) }
                     .apply { setPadding(0, 0, 0, 0) }, Ui.lp(Ui.u(48), Ui.WRAP))
-                p.temp = Ui.text(c, "", 20f, Ui.TEXT).apply { gravity = Gravity.CENTER }
-                t.addView(p.temp, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-                t.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 48) { selected = i; focusedIndex = i; editing = true; bumpTemp(p, 1) }
+                val tv = Ui.text(c, "", 20f, Ui.TEXT).apply { gravity = Gravity.CENTER }
+                t.addView(tv, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                t.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 48) { selected = i; focusedIndex = i; editing = true; onBump(1) }
                     .apply { setPadding(0, 0, 0, 0) }, Ui.lp(Ui.u(48), Ui.WRAP))
                 card.addView(t, Ui.lp(t = 8))
+                return tv
             }
+            // Température exacte (sous-vide, mijoter, fermenter), dans les bornes de l'appli d'origine.
+            if (p.maxC > p.minC || (p.tempChoices?.size ?: 0) > 1) p.temp = stepper { bumpTemp(p, it) }
+            if ((p.speedChoices?.size ?: 0) > 1) p.speedText = stepper { d -> p.speed = pick(p.speedChoices!!, p.speed, d); refresh() }
+            if ((p.powerChoices?.size ?: 0) > 1) p.powerText = stepper { d -> p.power = pick(p.powerChoices!!, p.power, d); refresh() }
             p.start = Ui.button(c, tr("Démarrer"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 66) {
                 selected = i
-                a.startJob(p.make(p.seconds * 1000L, p.celsius))
+                a.startJob(jobOf(p))
             }
             card.addView(p.start, Ui.lp(t = 14))
             card.isClickable = true
@@ -221,7 +258,7 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
             a.turboDown(app.toque.core.machine.Accessory.BLADE)
         }, onUp = { a.machine.turboUp() })
         bottom.addView(turbo, Ui.lp(Ui.WRAP, Ui.u(64)))
-        root.addView(bottom, Ui.lp(t = 16))
+        if (RobotProfiles.active.capabilities.has(Feature.TURBO)) root.addView(bottom, Ui.lp(t = 16))
         refresh()
         return root
     }
@@ -235,8 +272,20 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
     }
 
     private fun bumpTemp(p: Prog, dir: Int) {
-        p.celsius = (p.celsius + dir).coerceIn(p.minC, p.maxC)
+        val choices = p.tempChoices
+        p.celsius = if (choices != null) pick(choices, p.celsius, dir) else (p.celsius + dir).coerceIn(p.minC, p.maxC)
         refresh()
+    }
+
+    /** The value next to [current] in [choices], in the direction of [dir]. */
+    private fun pick(choices: List<Int>, current: Int, dir: Int): Int {
+        val i = choices.indexOf(current).let { if (it < 0) choices.indexOfFirst { v -> v >= current }.coerceAtLeast(0) else it }
+        return choices[(i + dir).coerceIn(0, choices.size - 1)]
+    }
+
+    private fun jobOf(p: Prog): JobSpec {
+        val k = p.k3502 ?: return p.make(p.seconds * 1000L, p.celsius)
+        return if (k.single) K3502Programs.job(k, p.seconds, p.speed, p.celsius, p.power) else K3502Programs.job(k)
     }
 
     private fun refresh() {
@@ -249,7 +298,9 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
                 else -> String.format("%d:%02d", s / 60, s % 60)
             }
             p.unit.text = if (s < 60) "s" else if (s >= 3600) "h" else "min"
-            p.temp?.text = "${p.celsius} °C"
+            p.temp?.text = if (p.celsius > 0) "${p.celsius} °C" else tr("Sans chauffe")
+            p.speedText?.text = tr("Vitesse %d", p.speed)
+            p.powerText?.text = tr("Intensité %d", p.power)
             val isFocused = (i == focusedIndex)
             val isSelected = (i == selected)
             val isEditing = isSelected && editing
@@ -293,7 +344,7 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
         lastStartMs = now
         editing = false
         val p = progs[selected]
-        a.startJob(p.make(p.seconds * 1000L, p.celsius))
+        a.startJob(jobOf(p))
         refresh()
     }
 

@@ -73,6 +73,7 @@ object Ipc {
         b.putBoolean("hot", j.hotBlendConfirmed)
         b.putBoolean("cooldown", j.cooldown)
         b.putBoolean("ferment", j.ferment)
+        b.putBoolean("robotProgram", j.robotProgram)
         b.putIntArray("ops", j.phases.map { it.setting.operation.wire }.toIntArray())
         b.putIntArray("speeds", j.phases.map { it.setting.speed }.toIntArray())
         b.putIntArray("temps", j.phases.map { it.setting.temperatureLevel }.toIntArray())
@@ -92,6 +93,9 @@ object Ipc {
         // Connect, préchauffage de la vapeur : fin à cette température mesurée (-1 sans seuil), hors durée totale.
         b.putIntArray("untilC", j.phases.map { it.untilMeasuredC ?: -1 }.toIntArray())
         b.putBooleanArray("preheat", j.phases.map { it.preheat }.toBooleanArray())
+        // K3502 programs: end when the water boils, or when the temperature falls to this value (-1 without).
+        b.putBooleanArray("untilBoil", j.phases.map { it.untilBoil }.toBooleanArray())
+        b.putIntArray("untilBelowC", j.phases.map { it.untilBelowC ?: -1 }.toIntArray())
         return b
     }
 
@@ -111,6 +115,9 @@ object Ipc {
         val untilC = b.getIntArray("untilC") ?: IntArray(n) { -1 }
         val preheat = b.getBooleanArray("preheat") ?: BooleanArray(n)
         val intensity = b.getIntArray("heatIntensity") ?: IntArray(n) { -1 }
+        val untilBoil = b.getBooleanArray("untilBoil") ?: BooleanArray(n)
+        val untilBelowC = b.getIntArray("untilBelowC") ?: IntArray(n) { -1 }
+        if (untilBoil.size != n || untilBelowC.size != n) return null
         if (programs.size != n || smartLevels.size != n || programCelsius.size != n || timers.size != n || untilTemp.size != n ||
             untilC.size != n || preheat.size != n || intensity.size != n) return null
         val phases = (0 until n).map { i ->
@@ -128,7 +135,8 @@ object Ipc {
             val celsius = if (programCelsius[i] < 0) null else programCelsius[i]
             Phase(Setting(op, speeds[i], temps[i], dir, program = program, smartLevel = smartLevel, programCelsius = celsius,
                 heatIntensity = if (intensity[i] < 0) null else intensity[i]),
-                durations[i], timer, untilTemp[i], if (untilC[i] < 0) null else untilC[i], preheat[i])
+                durations[i], timer, untilTemp[i], if (untilC[i] < 0) null else untilC[i], preheat[i],
+                untilBoil = untilBoil[i], untilBelowC = if (untilBelowC[i] < 0) null else untilBelowC[i])
         }
         return JobSpec(
             kind = try { JobKind.valueOf(b.getString("kind") ?: "") } catch (_: Exception) { return null },
@@ -140,6 +148,7 @@ object Ipc {
             hotBlendConfirmed = b.getBoolean("hot"),
             cooldown = b.getBoolean("cooldown"),
             ferment = b.getBoolean("ferment"),
+            robotProgram = b.getBoolean("robotProgram"),
         )
     }
 

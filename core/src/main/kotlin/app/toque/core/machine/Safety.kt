@@ -110,7 +110,21 @@ data class Phase(
      * de cuisson part de sa fin, anticipée ou non) et peut être passé (MachineController.skipPreheat).
      */
     val preheat: Boolean = false,
-)
+    /**
+     * K3502 program ([JobSpec.robotProgram]): the phase ends when the water boils, like the stock
+     * app's BoilMonitor (100 °C, or above 90 °C and steady within 1 °C for 60 s), at most after
+     * [durationMs].
+     */
+    val untilBoil: Boolean = false,
+    /**
+     * K3502 program: the phase ends when the measured temperature falls to this value (°C). If it has
+     * not after [durationMs], the job stops instead of going on (the next phase blends).
+     */
+    val untilBelowC: Int? = null,
+) {
+    /** The phase waits for a measured temperature rather than for its time. */
+    val waitsForTemperature: Boolean get() = untilMeasuredC != null || untilBoil || untilBelowC != null
+}
 
 /**
  * Description complète d'un travail à exécuter. Les phases sont rejouées en boucle si
@@ -134,6 +148,11 @@ data class JobSpec(
      * qui peut durer [Limits.MAX_MS_FERMENT]. Gardé par [SafetyPolicy.checkJob], réglages en cours compris.
      */
     val ferment: Boolean = false,
+    /**
+     * K3502: one of the stock app's basic functions ([K3502Programs]), manual steps chained once, some
+     * waiting for a temperature. Up to [Limits.MAX_MS_FERMENT] when the stirred steps stay short.
+     */
+    val robotProgram: Boolean = false,
 ) {
     /** Programme à étapes de l'appli d'origine du Smart : chaque phase est une trame capturée. */
     val capturedSteps: Boolean get() = phases.size > 1 && phases.all { it.setting.program != null }
@@ -307,17 +326,22 @@ object SafetyPolicy {
         val fastest = spec.phases.maxOfOrNull { it.setting.speed } ?: 0
         // Programme à étapes non cyclique (nettoyage long : 1 min 45 à vitesse 10 sur 17 min) : on
         // compte le seul temps passé au-dessus de la vitesse 6.
-        val highMs = if (spec.capturedSteps && !spec.cyclic)
+        val perPhase = (spec.capturedSteps || spec.robotProgram) && !spec.cyclic
+        val highMs = if (perPhase)
             spec.phases.filter { it.setting.speed > 6 }.sumOf { minOf(it.durationMs, spec.totalMs) } else spec.totalMs
         var base = if (fastest > 6 && highMs > Limits.MAX_MS_HIGH_SPEED) Limits.MAX_MS_HIGH_SPEED else Limits.MAX_MS_DEFAULT
         // Robot-specific limit for its fastest speeds (K3502: 2 min from speed 8), counted the same way.
         val robot = app.toque.core.robot.RobotProfiles.active
         val from = robot.veryHighSpeedFrom
         if (from != null && fastest >= from) {
-            val veryHighMs = if (spec.capturedSteps && !spec.cyclic)
+            val veryHighMs = if (perPhase)
                 spec.phases.filter { it.setting.speed >= from }.sumOf { minOf(it.durationMs, spec.totalMs) } else spec.totalMs
             if (veryHighMs > robot.maxVeryHighSpeedMs) base = minOf(base, robot.maxVeryHighSpeedMs)
         }
+        // K3502 programs: long only when slow (stew, keep warm, yogurt), like the stock app.
+        if (spec.robotProgram && base >= Limits.MAX_MS_DEFAULT &&
+            spec.phases.filter { it.setting.speed > 1 }.sumOf { it.durationMs } <= Limits.MAX_MS_DEFAULT)
+            return Limits.MAX_MS_FERMENT
         return when (spec.kind) {
             JobKind.KNEAD -> minOf(base, Limits.MAX_MS_KNEAD)
             JobKind.TOAST -> minOf(base, Limits.MAX_MS_TOAST)
@@ -356,9 +380,13 @@ object SafetyPolicy {
             v += Violation("program", tr("Programme incohérent"))
         // Préchauffage : seulement en tête d'une vapeur, au réglage de la vapeur qui suit, 10 min au
         // plus ; un seuil de température mesurée seulement pour lui.
-        if (spec.phases.withIndex().any { (i, p) -> (p.untilMeasuredC != null && !p.preheat) || (p.preheat &&
+        if (spec.phases.withIndex().any { (i, p) -> (p.waitsForTemperature && !p.preheat && !spec.robotProgram) || (p.preheat &&
                 (i != 0 || spec.kind != JobKind.STEAM || spec.cyclic || spec.phases.size < 2 || p.durationMs > Limits.MAX_MS_STEAM_PREHEAT ||
                     p.untilTemperature || p.setting != spec.phases[1].setting || spec.phases[1].preheat)) })
+            v += Violation("program", tr("Programme incohérent"))
+        // K3502 programs: manual steps, once, waits of [K3502Programs.MAX_WAIT_MS] at most.
+        if (spec.robotProgram && (spec.kind != JobKind.MANUAL || spec.cyclic || spec.ferment || spec.phases.any {
+                it.preheat || it.untilTemperature || (it.waitsForTemperature && it.durationMs > K3502Programs.MAX_WAIT_MS) }))
             v += Violation("program", tr("Programme incohérent"))
         if (spec.totalMs < Limits.MIN_MS) v += Violation("too_short", tr("Durée trop courte"))
         // Fermentation : longue, donc seulement lame à l'arrêt et chauffe douce, d'un bout à l'autre.

@@ -51,9 +51,10 @@ class K3502ProtocolTest {
         fun frames(bytes: ByteArray): List<String> = K3502StreamParser().feed(bytes).map { Mcc.hex(it) }
 
         /** Status frame with the given state, speed byte, celsius, power and error (the rest as captured). */
-        fun status(state: Int, speedByte: Int = 0, celsius: Int = 0, power: Int = 0, error: Int = 0, locked: Int = 1): ByteArray {
+        fun status(state: Int, speedByte: Int = 0, celsius: Int = 0, power: Int = 0, error: Int = 0, locked: Int = 1,
+                   actualC: Int = 0x1F): ByteArray {
             val raw = byteArrayOf(0xA5.toByte(), 0x5A, 0x07, 0x11, state.toByte(), 0, 0, 0, speedByte.toByte(),
-                celsius.toByte(), power.toByte(), 0x1F, 0x0D, 0xAE.toByte(), 0x0C, 0x03, 0x28, 0x78,
+                celsius.toByte(), power.toByte(), actualC.toByte(), 0x0D, 0xAE.toByte(), 0x0C, 0x03, 0x28, 0x78,
                 locked.toByte(), locked.toByte(), error.toByte(), 0)
             raw[raw.size - 1] = K3502.checksum(raw, raw.size - 1).toByte()
             return raw
