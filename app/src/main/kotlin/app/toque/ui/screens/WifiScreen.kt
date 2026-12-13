@@ -293,6 +293,9 @@ class WifiScreen(a: MainActivity) : Screen(a) {
     private fun showJoinMsg(s: String) {
         joinMsg.text = s
         joinMsg.visibility = View.VISIBLE
+        // The message sits under the buttons: with the keyboard open it would be hidden, so close it and scroll to it.
+        a.hideKeyboard()
+        scroll.post { Ui.revealInScroll(scroll, joinTitle, joinMsg) }
     }
 
     private fun join() {
