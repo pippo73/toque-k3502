@@ -65,7 +65,7 @@ class TandoorLinkScreen(a: MainActivity) : Screen(a) {
             token.setSelection(at.coerceIn(0, token.text.length))
             val g = showBtn as android.view.ViewGroup
             (0 until g.childCount).map { g.getChildAt(it) }.filterIsInstance<android.widget.TextView>().lastOrNull()
-                ?.text = tr(if (shown) "Masquer le jeton" else "Afficher le jeton")
+                ?.text = if (shown) tr("Masquer le jeton") else tr("Afficher le jeton")
         }
         val buttons = Ui.horizontal(c)
         buttons.addView(linkBtn, Ui.lp(Ui.WRAP, Ui.WRAP))
