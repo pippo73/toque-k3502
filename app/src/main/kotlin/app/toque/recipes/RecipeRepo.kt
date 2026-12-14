@@ -465,7 +465,9 @@ class RecipeRepo(private val context: Context, private val log: Logbook? = null)
     }
 
     /** Lecture d'une recette (rapide : cache mémoire LRU, sinon une seule ligne SQLite). */
-    fun get(id: String): Recipe? {
+    fun get(id: String): Recipe? = read(id)?.let { app.toque.core.recipes.K3502Steps.forActiveRobot(it) }
+
+    private fun read(id: String): Recipe? {
         pendingFor(id)?.let { return it.recipe?.copy(favorite = isFavorite(id)) }
         recipeCache.get(id)?.let { return it.copy(favorite = isFavorite(id)) }
         helper.readableDatabase.rawQuery("SELECT json FROM recipes WHERE id = ?", arrayOf(id)).use { c ->
