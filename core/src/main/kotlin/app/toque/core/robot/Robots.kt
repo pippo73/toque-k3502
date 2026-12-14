@@ -224,7 +224,9 @@ object RobotProfiles {
         // No reachable USB port: network ADB is the only way back in.
         keepNetworkAdb = true,
         scaleOnDemand = true,
-        lidlDevice = "K3502",
+        // monsieur-cuisine.com only knows MC2.0 and MC3.0: the Connect's recipes, whose Turbo, reverse
+        // and 130 C steps are adapted for the K3502 (see K3502Steps).
+        lidlDevice = "MC2.0",
         stockImport = false,
         tested = false,
         codecFactory = { K3502Codec(framePeriodMs = 200, commandsEnabled = { K3502.commandsSwitchOn() }) },
