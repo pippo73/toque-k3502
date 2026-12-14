@@ -32,7 +32,9 @@ object RecipeCompat {
     fun supports(r: Recipe, p: RobotProfile): Boolean = reasons(r, p).isEmpty()
 
     /** Pourquoi ce réglage d'étape ne passe pas sur [p] (null : il passe). */
-    fun stepReason(m: StepMachine, p: RobotProfile): String? {
+    fun stepReason(written: StepMachine, p: RobotProfile): String? {
+        // K3502: judged as it will run, once adapted (Turbo, reverse rotation, 130 C...).
+        val m = app.toque.core.recipes.K3502Steps.adapt(written, p) ?: written
         val caps = p.capabilities
         if (!caps.has(m.program.feature)) return tr("%s : absent de ce robot", m.program.label)
         if (m.program == StepProgram.TURBO) {

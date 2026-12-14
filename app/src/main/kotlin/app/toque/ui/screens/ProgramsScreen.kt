@@ -343,7 +343,8 @@ class ProgramsScreen(a: MainActivity, openOnCleaning: Boolean = false) : Screen(
      * back. Its row is brought on screen, so turning the knob goes through the cards in order.
      */
     private fun pop() {
-        if (focusedIndex == poppedIndex) return
+        // K3502 only: its screen is small and the cards carry up to three settings.
+        if (!isK3502 || focusedIndex == poppedIndex) return
         val previous = poppedIndex
         poppedIndex = focusedIndex
         progs.getOrNull(previous)?.card?.let { animatePop(it, 1f) }

@@ -26,6 +26,9 @@ class K3502StepsTest {
         assertEquals(6, m.seconds)
         assertEquals(0, m.tempC)
         assertEquals(10, K3502Steps.adapt(StepMachine(StepProgram.TURBO, pulses = 20))!!.seconds)
+        // Lidl recipes give the Turbo a time: it is kept, within the limit.
+        assertEquals(3, K3502Steps.adapt(StepMachine(StepProgram.TURBO, seconds = 3, pulses = 3))!!.seconds)
+        assertEquals(10, K3502Steps.adapt(StepMachine(StepProgram.TURBO, seconds = 30, pulses = 30))!!.seconds)
         assertEquals(2, K3502Steps.adapt(StepMachine(StepProgram.TURBO))!!.seconds)
     }
 
@@ -36,6 +39,29 @@ class K3502StepsTest {
             assertEquals(p.name, StepProgram.MANUAL, m.program)
             assertTrue("$p: ${m.violations()}", m.valid)
         }
+    }
+
+    @Test fun reverseAndTooHotManualSteps() {
+        k3502()
+        val r = K3502Steps.adapt(StepMachine(StepProgram.MANUAL, seconds = 600, speed = 2, tempC = 100, reverse = true))!!
+        assertEquals(false, r.reverse)
+        assertEquals(1, r.speed)
+        assertEquals(100, r.tempC)
+        assertTrue(r.violations().toString(), r.valid)
+        val h = K3502Steps.adapt(StepMachine(StepProgram.MANUAL, seconds = 300, speed = 1, tempC = 130))!!
+        assertEquals(120, h.tempC)
+        assertTrue(h.violations().toString(), h.valid)
+        val still = K3502Steps.adapt(StepMachine(StepProgram.MANUAL, seconds = 300, speed = 0, tempC = 90, reverse = true))!!
+        assertEquals(0, still.speed)
+    }
+
+    @Test fun lidlRecipesCountAsCookable() {
+        val r = Recipe(id = "x", title = "x", steps = listOf(
+            Step("a", StepMachine(StepProgram.TURBO, seconds = 3, pulses = 3)),
+            Step("b", StepMachine(StepProgram.MANUAL, seconds = 600, speed = 1, tempC = 100, reverse = true)),
+            Step("c", StepMachine(StepProgram.MANUAL, seconds = 300, speed = 1, tempC = 130))))
+        assertTrue(app.toque.core.robot.RecipeCompat.reasons(r, RobotProfiles.K3502_PROFILE).toString(),
+            app.toque.core.robot.RecipeCompat.supports(r, RobotProfiles.K3502_PROFILE))
     }
 
     @Test fun manualStepsAndOtherRobotsUnchanged() {
