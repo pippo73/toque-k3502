@@ -52,8 +52,36 @@ Commits on this repository's main branch, oldest first:
 | `69cbefd` | base reset after leaving the scale |
 | `70e0f86`, `ec6c469` | Wi-Fi screen, ADB state read without root |
 | `c8921ef` | time server in the settings, time sync without root |
+| `266e68b` (twin: see log) | the stock app's 18 basic programs, adapted to Toque's safety rules |
+| following commits | heating intensity as a flame in a taller cooking bar with a bigger Stop; program cards in alphabetical order, the focused one enlarged by 10% |
+| following commits | Lidl recipes: the Connect (MC2.0) catalogue, with steps the K3502 cannot run as written adapted (see below) |
+| following commits | Tandoor link: button to show or hide the token |
 
 The Italian translation is proposed to Toque separately (PR #176).
+
+### The 18 basic programs
+
+The stock app's programs (wash, smoothie, soup, steam, stew, risotto, yogurt...), with the stock app's
+adjustable ranges. Where the stock values break Toque's rule of at most speed 3 while heating, they are
+lowered: wash and freshness at speed 3, stir at speeds 0-3, and the soup stirs slowly until it is below
+54 °C before blending (it stops without blending if it does not cool within 45 minutes). Waits for a
+temperature (boiling, risotto) last at most 45 minutes; boiling is detected at 100 °C or above 90 °C held
+for 60 seconds.
+
+### Lidl recipes on the K3502
+
+monsieur-cuisine.com only knows the Connect (MC2.0) and the Smart (MC3.0): the K3502 downloads the
+Connect's catalogue. Steps it cannot run as written become manual steps:
+
+| Recipe step | On the K3502 |
+|---|---|
+| Turbo | speed 10 for the step's time, at most 10 s |
+| Reverse rotation | forwards, speed at most 1 |
+| 125-130 °C | 120 °C, the K3502's maximum |
+| Knead / Steam / Sauté | speed 3 / 120 °C blade still / 120 °C speed 1 |
+| Smart programs (mixer, smoothie, sous-vide, slow cook, ferment) | speed 8 / 10 within 2 minutes; the others keep their temperature |
+
+Recipes are judged cookable as adapted, so these no longer hide them.
 
 ## How it was tested
 
@@ -67,6 +95,8 @@ In phases, each one only after the previous:
    and stop, lid opened while spinning (the base stops, Toque shows E01), high-speed limit. Then the same
    tests repeated after the fixes.
 5. **Toque as home screen**, stock app disabled, checked across several reboots.
+6. **Basic programs** on the robot: steam, boil (stopped by itself at boiling), risotto (moved on to
+   96 °C), reheat. The long ones (stew, yogurt, full soup) were tested only against the simulated base.
 
 With an empty bowl the temperature overshoots the target (43 °C set, 59 °C read): the stock app does the
 same, it is the base's own regulation.
@@ -87,9 +117,9 @@ only.
 
 ## Still missing
 
-- The 18 basic programs of the stock app (stew, risotto, soup...).
+- Full runs on the robot of the long programs (stew, yogurt, soup).
 - An importer for the stock app's recipes (vendor content: to be read from your own robot, not
   redistributable).
 - Durations over 99 minutes.
 - Tests on the K3501 models (Necchi, Extralink).
-- A cooking screen with a much bigger Stop button (being designed).
+- The scale cannot show what is already in the bowl: the base only has "enter and tare".
