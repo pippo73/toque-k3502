@@ -53,7 +53,24 @@ class TandoorLinkScreen(a: MainActivity) : Screen(a) {
         }
         card.addView(token, Ui.lp(Ui.MATCH, Ui.u(54), t = 12))
         linkBtn = Ui.button(c, tr("Relier"), Ui.Style.PRIMARY, Icon.Kind.LINK, height = 54) { link() }
-        card.addView(linkBtn, Ui.lp(Ui.WRAP, Ui.WRAP, t = 10))
+        // Show or hide the token, to check what was typed (long and easy to mistype on the robot).
+        var shown = false
+        lateinit var showBtn: View
+        showBtn = Ui.button(c, tr("Afficher le jeton"), Ui.Style.SECONDARY, height = 54) {
+            shown = !shown
+            val at = token.selectionEnd
+            token.inputType = InputType.TYPE_CLASS_TEXT or
+                (if (shown) InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD else InputType.TYPE_TEXT_VARIATION_PASSWORD)
+            token.typeface = Ui.REGULAR
+            token.setSelection(at.coerceIn(0, token.text.length))
+            val g = showBtn as android.view.ViewGroup
+            (0 until g.childCount).map { g.getChildAt(it) }.filterIsInstance<android.widget.TextView>().lastOrNull()
+                ?.text = tr(if (shown) "Masquer le jeton" else "Afficher le jeton")
+        }
+        val buttons = Ui.horizontal(c)
+        buttons.addView(linkBtn, Ui.lp(Ui.WRAP, Ui.WRAP))
+        buttons.addView(showBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 12))
+        card.addView(buttons, Ui.lp(Ui.WRAP, Ui.WRAP, t = 10))
         msg = Ui.text(c, "", 16f, Ui.WARN).apply { visibility = View.GONE }
         card.addView(msg, Ui.lp(t = 10))
         scroll = Ui.scroll(c, col).apply { isVerticalScrollBarEnabled = true }
