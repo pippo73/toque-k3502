@@ -56,6 +56,8 @@ Commits on this repository's main branch, oldest first:
 | following commits | heating intensity as a flame in a taller cooking bar with a bigger Stop; program cards in alphabetical order, the focused one enlarged by 10% |
 | following commits | Lidl recipes: the Connect (MC2.0) catalogue, with steps the K3502 cannot run as written adapted (see below) |
 | following commits | Tandoor link: button to show or hide the token |
+| following commits | updates come from this repository's releases, not Toque's (both are signed with Toque's public key) |
+| merge of Toque 0.15.0 | keypad entry, end time, tare by lifting the lid, Portuguese, compact recipe filters; our PRs #176-#178 merged upstream |
 
 The Italian translation is proposed to Toque separately (PR #176).
 

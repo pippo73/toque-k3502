@@ -11,7 +11,7 @@ import org.junit.Test
 
 /**
  * A loop being shut down must not open a new link: a tick already due when the shutdown task ends used to reopen
- * the transport, which nobody closed again (on a K3502, a serial bridge left reading the port next to the stock
+ * the transport, which nobody closed again (e.g. a serial bridge left reading the port next to the stock
  * app after switching back to Demo).
  */
 class MachineLoopShutdownTest {

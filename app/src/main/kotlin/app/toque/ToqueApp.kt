@@ -48,6 +48,8 @@ open class ToqueApp : Application() {
             log.write("tls", "racines supplémentaires non chargées : $e")
         }
         if (!isMainProcess()) return
+        // Nouvelle langue d'interface (italien, portugais…) : le catalogue Lidl déjà téléchargé reste le même.
+        app.toque.recipes.OnlineSync.keepCatalogueLanguage(this, prefs, log)
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
