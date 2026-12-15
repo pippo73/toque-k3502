@@ -15,7 +15,9 @@ data class Release(
 
 /** Lecture de l'API GitHub « dernière version » et comparaison de numéros de version. */
 object Releases {
-    const val REPO = "Wuki60/MrCuisineVibeConnect"
+    // The K3502 twin: its builds only. Toque's own releases (Wuki60/MrCuisineVibeConnect) are built for
+    // the Monsieur Cuisine robots and would replace the K3502 support.
+    const val REPO = "pippo73/toque-k3502"
     const val LATEST_URL = "https://api.github.com/repos/$REPO/releases/latest"
     const val PAGE_URL = "https://github.com/$REPO/releases"
 
